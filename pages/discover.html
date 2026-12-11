@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b0e">
+<title>发现 · 声迹 AuraMemo</title>
+<meta name="description" content="发现今天的声音与情绪，收下属于你的声迹。">
+<link rel="icon" type="image/svg+xml" href="../assets/media/aura-mark.svg">
+<script src="../assets/js/theme-init.js?v=20261205v2"></script>
+<link rel="stylesheet" href="../assets/css/glass.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/pages.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/liquid.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/theme-light.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/light-refine.css?v=20261205v2">
+</head>
+<body class="discover-page" data-root="../">
+
+<main class="page">
+  <div class="shell">
+
+    <header class="page-head reveal">
+      <div>
+        <span class="eyebrow">DISCOVER · 今日声场</span>
+        <h1 class="title-xl">发现你的下一段情绪</h1>
+        <p class="sub">让今天的天气、脚步和心事，都找到一段刚刚好的旋律。</p>
+      </div>
+      <div class="actions">
+        <div class="discover-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+          <input id="discoverSearch" placeholder="搜索歌曲、情绪、艺人…" autocomplete="off" aria-label="搜索声迹">
+          <button class="go" type="button" id="searchGo" aria-label="搜索">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="search-panel glass glass--soft" id="searchPanel"></div>
+
+    <section class="discover-hero glass glass--deep reveal" id="discoverHero" aria-label="每日推荐">
+      <div class="dh-bg" id="heroBg"></div>
+      <div class="dh-content">
+        <span class="eyebrow" id="heroEyebrow">TODAY'S RESONANCE · 每日推荐</span>
+        <h2 id="heroTitle">We Never</h2>
+        <p id="heroIntro">只留下这一首。让低频和回声，重新把房间填满。</p>
+        <div class="dh-meta">
+          <span id="heroMood">清冷 · 电子</span>
+          <span id="heroMeta">2:42 · 120 BPM · SugarPro</span>
+        </div>
+        <div class="dh-actions">
+          <button class="btn btn--primary" type="button" id="heroPlay">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5l11 6.5-11 6.5v-13z"/></svg>
+            立即播放
+          </button>
+          <button class="btn btn--ghost" type="button" id="heroDiary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4.5h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+            收进手账
+          </button>
+        </div>
+      </div>
+      <div class="dh-art">
+        <img id="heroArt" alt="今日推荐封面">
+        <span class="dh-badge" id="heroBadge">NO.01 · 每日推荐</span>
+      </div>
+    </section>
+
+    <section class="section reveal" id="recsSection">
+      <div class="section-head">
+        <h2><span id="recsHeadline">猜你喜欢</span> · 今日为你</h2>
+        <button class="more" id="recsRefresh" type="button">换一组 ↻</button>
+      </div>
+      <p class="recs-reason" id="recsReason">根据你最近听过的情绪、艺人和收藏习惯挑选</p>
+      <div class="shelf" id="recsShelf"></div>
+    </section>
+
+    <section class="section reveal" id="memorySection">
+      <div class="section-head">
+        <h2>最初的心动 · 收藏回忆</h2>
+        <a class="more" href="favorites.html" data-nav>打开收藏 →</a>
+      </div>
+      <p class="recs-reason" id="memoryReason">你最早收藏与最早听过的声音</p>
+      <div class="shelf" id="memoryShelf"></div>
+    </section>
+
+    <section class="section reveal" id="cloudPreviewSection">
+      <div class="section-head">
+        <h2>云端曲库 · 登录后试听</h2>
+        <span class="more" id="cloudPreviewNote">登录后解锁</span>
+      </div>
+      <div class="shelf" id="cloudShelf"></div>
+    </section>
+
+    <section class="section reveal" id="cloudRecSection" hidden>
+      <div class="section-head">
+        <h2>云端为你</h2>
+        <button class="more" id="cloudRecRefresh" type="button">换一批 ↻</button>
+      </div>
+      <div class="shelf" id="cloudRecShelf"></div>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <h2>今天的心情，想听什么？</h2>
+        <span class="more">三种情绪 · 三种光谱</span>
+      </div>
+      <div class="emotion-grid" id="emotionGrid"></div>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <h2>每日为你 · 每天更新</h2>
+        <a class="more" href="player.html" data-nav>打开播放页 →</a>
+      </div>
+      <div class="shelf" id="dailyShelf"></div>
+    </section>
+
+    <section class="section reveal">
+      <div class="section-head">
+        <h2>把一整段情绪交出去</h2>
+        <button class="more" id="importPlaylistOpen" type="button">导入第三方歌单 +</button>
+      </div>
+      <div class="playlist-shelf" id="playlistShelf"></div>
+    </section>
+
+    <div class="discover-lower">
+      <section class="chart-panel card card--glass reveal">
+        <div class="section-head" style="margin-bottom:12px">
+          <h2 style="font-size:17px">此刻正在被听见</h2>
+          <span class="more" id="chartDesc">飙升榜 · 反覆播放</span>
+        </div>
+        <div class="chart-tabs" id="chartTabs"></div>
+        <div class="chart-list" id="chartList"></div>
+      </section>
+
+      <section class="origin-panel card card--glass reveal">
+        <div class="origin-head">
+          <span class="eyebrow">CAMPUS ORIGINAL</span>
+          <h3>校园原创 · 星核计划</h3>
+          <p>来自河南农业大学与郑州校园的原创声部。把宿舍、操场、晚自习和没说完的话，写成可以被听见的夏天。</p>
+        </div>
+        <div class="origin-quote">
+          <span>“</span>
+          <p>把宿舍的晚风，写成一首可以被听见的歌。</p>
+          <em>12 位校园音乐人 · 28 首原创</em>
+        </div>
+        <div class="origin-stack" id="originStack"></div>
+        <div class="origin-actions">
+          <button class="btn btn--primary btn--sm" type="button" id="originPlay">听听校园声部</button>
+          <button class="btn btn--ghost btn--sm" type="button" id="originPost">去社区写一首</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid grid-2 section reveal" style="align-items:stretch">
+      <section class="card card--glass" style="padding:22px">
+        <div class="section-head" style="margin-bottom:6px">
+          <h2 style="font-size:17px">本周情绪回声</h2>
+          <a class="more" href="diary.html" data-nav>打开手账 →</a>
+        </div>
+        <div class="chart-wrap" id="moodChart" style="margin:6px -4px 0"></div>
+      </section>
+      <section class="card card--glass" style="padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:18px">
+        <div>
+          <span class="eyebrow">A NOTE FOR TODAY</span>
+          <h2 class="serif" style="font-size:22px;font-weight:500;letter-spacing:.06em;margin:12px 0 8px">把今天，写成一小段。</h2>
+          <p class="muted" style="font-size:12px;line-height:2">不需要完整的句子。一个天气、一首歌、一次心跳，都值得被留下来。</p>
+        </div>
+        <div class="row wrap" style="gap:10px">
+          <a class="btn btn--primary" href="diary.html" data-nav>写第一篇手账</a>
+          <a class="btn btn--ghost" href="community.html" data-nav>看看别人的今天</a>
+        </div>
+      </section>
+    </div>
+
+  </div>
+</main>
+
+<script src="../assets/js/aura-data.js?v=20261205v2"></script>
+<script src="../assets/js/aura-store.js?v=20261205v2"></script>
+<script src="../assets/js/aura-theme.js?v=20261205v2"></script>
+<script src="../assets/js/aura-recs.js?v=20261205v2"></script>
+<script src="../assets/js/aura-api.js?v=20261205v2"></script>
+  <script src="../assets/js/aura-audio.js?v=20261205v2"></script>
+<script src="../assets/js/aura-cloud-recs.js?v=20261205v2"></script>
+<script src="../assets/js/aura-ui.js?v=20261205v2"></script>
+<script src="../assets/js/aura-qq-login.js?v=20261205v2"></script>
+  <script src="../assets/js/aura-router.js?v=20261205v2"></script>
+<script src="../assets/js/aura-player.js?v=20261205v2"></script>
+<script>
+(function(){
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const A = window.AURA;
+  const cover = (t) => A.art.cover(t);
+  const esc = A.util.esc;
+  /* 首页卡片可能来自云端推荐、最近播放或歌单快照。只传 id 时，若该曲目
+     没有注册进 A.tracks / QQ 会话缓存，playTrack 会找不到对象而直接返回；
+     这里把卡片手里的完整 track 交给播放器，保证“看到什么就能播什么”。 */
+  const cardTracks = new Map();
+  const playAndOpen = (trackOrId) => {
+    const fromMap = typeof trackOrId === 'string' ? cardTracks.get(String(trackOrId)) : null;
+    const track = trackOrId && typeof trackOrId === 'object' ? trackOrId : fromMap;
+    const id = track && track.id || trackOrId;
+    if (!id) return;
+    if (track && track.title) A.player.playExternal(track, { queue: 'all' });
+    else A.player.playTrack(id, { queue: 'all' });
+    setTimeout(() => A.ui.go(A.ui.url('pages/player.html?id=' + encodeURIComponent(id) + '&autoplay=1')), 120);
+  };
+
+  A.ui.boot({ active: 'discover' });
+
+  /* ————— 每日推荐：登录后优先云端；未登录/云端不可用时显示本地常驻单曲 We Never。
+     每日货架仍按日期轮换，保证“主推稳定、每日有新鲜感” ————— */
+  let featured = A.tracks[0];
+  let heroFromCloud = false;
+  function dailyFallback() {
+    const list = A.tracks.filter(t => t && t.source !== 'qq_rec' && t.source !== 'qq_import');
+    return list.find(t => t.id === A.data.defaultTrackId) || list[0] || A.tracks[0];
+  }
+  function renderHero() {
+    const cloud = A.access && A.access.isMember() && A.cloudRec ? A.cloudRec.hero() : null;
+    heroFromCloud = !!cloud;
+    featured = cloud || dailyFallback();
+    if (!featured) return;
+    const m = A.moods[featured.emotion] || A.moods.warm;
+    A.ui.applyMood(featured.emotion, { silent: true });
+    $('#heroTitle').textContent = featured.title;
+    $('#heroIntro').textContent = featured.intro || '今天，先听这一首。';
+    $('#heroEyebrow').textContent = heroFromCloud ? 'TODAY\'S CLOUD · 每日云端推荐' : 'TODAY\'S RESONANCE · 每日推荐';
+    $('#heroMood').textContent = m.label;
+    $('#heroMeta').textContent = A.util.fmt(featured.duration) + (featured.bpm ? ' · ' + featured.bpm + ' BPM' : '') + ' · ' + featured.artist;
+    const art = $('#heroArt');
+    const bg = $('#heroBg');
+    const cloudCover = cover(featured);
+    const localCover = A.art.cover(Object.assign({}, featured, { cover: '', id: featured.id + '-daily-fallback' }));
+    const showCover = (src) => {
+      art.src = src;
+      bg.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
+    };
+    art.onerror = () => {
+      art.onerror = null;
+      showCover(localCover);
+    };
+    art.alt = featured.title + ' · 每日推荐封面';
+    showCover(cloudCover);
+    $('#heroBadge').textContent = heroFromCloud ? 'NO.01 · 云端每日推荐' : 'NO.01 · 每日推荐';
+  }
+  $('#heroPlay').addEventListener('click', () => { if (featured) playAndOpen(featured); });
+  $('#heroDiary').addEventListener('click', () => {
+    if (!featured) return;
+    A.ui.go(A.ui.url('pages/diary.html?track=' + encodeURIComponent(featured.id)));
+  });
+  renderHero();
+  if (A.access && A.access.isMember() && A.cloudRec) {
+    A.cloudRec.load(false).then(() => {
+      renderHero();
+      renderDaily();
+    }).catch(() => { renderHero(); });
+  }
+
+  /* ————— 三种情绪 ————— */
+  const emotions = [
+    { key: 'warm', en: 'MOLTEN GOLD', line: '让日落落在肩上' },
+    { key: 'cool', en: 'GLACIER BLUE', line: '把世界调成静音' },
+    { key: 'passion', en: 'CRIMSON PULSE', line: '让心跳先过站' }
+  ];
+  $('#emotionGrid').innerHTML = emotions.map((e, i) => {
+    const m = A.moods[e.key];
+    const list = A.data.byMood(e.key);
+    const first = list[0];
+    return '<article class="emotion-card ' + e.key + ' reveal" data-emotion="' + e.key + '" style="--d:' + (i * .06) + 's">' +
+      '<div class="ec-en">' + e.en + '</div>' +
+      '<div class="ec-name">' + m.name + '</div>' +
+      '<p class="ec-desc">' + m.desc + '<br><span class="faint">' + e.line + '</span></p>' +
+      '<div class="ec-foot"><span class="ec-count">' + list.length + ' 首 · ' + m.label + '</span>' +
+      (first
+        ? '<button class="ec-play" type="button" data-play="' + first.id + '" aria-label="播放' + m.name + '">' + A.icon('play') + '</button>'
+        : '<button class="ec-play" type="button" disabled aria-label="暂无' + m.name + '曲目">' + A.icon('play') + '</button>') +
+      '</div>' +
+      '<span class="ec-water"></span></article>';
+  }).join('');
+  $$('.emotion-card').forEach(card => {
+    card.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-play]');
+      const first = A.data.byMood(card.dataset.emotion)[0];
+      const id = b ? b.dataset.play : (first && first.id);
+      if (!id) return;
+      playAndOpen(first || id);
+    });
+  });
+
+  /* ————— 每日推荐：云端可用时优先云端，每天轮换；至少 8 首 ————— */
+  function dailyTracks() {
+    if (A.access && A.access.isMember() && A.cloudRec) {
+      const cloud = A.cloudRec.daily();
+      if (cloud.length) return cloud.slice(0, 8);
+    }
+    const base = A.tracks.filter(t => t && t.source !== 'qq_rec' && t.source !== 'qq_import');
+    const day = Math.floor(Date.now() / 86400000);
+    const start = base.length ? day % base.length : 0;
+    return base.slice(start).concat(base.slice(0, start)).slice(0, 8);
+  }
+  function renderDaily() {
+    const daily = dailyTracks().filter(t => t && t.id);
+    const shelf = $('#dailyShelf');
+    if (!daily.length) {
+      shelf.innerHTML = '<div class="cloud-rec-loading"><i></i><span>今日声景正在准备，稍后刷新试试</span></div>';
+      return;
+    }
+    shelf.innerHTML = daily.map((t, i) => trackCard(t, i)).join('');
+    bindTrackCards(shelf);
+  }
+  renderDaily();
+
+  /* ————— 本地个性化：猜你喜欢 + 最初收藏 —————
+     画像来自真实听歌记录、收藏、歌单和最近播放；云端推荐只作为候选池，
+     不覆盖本地偏好。每天稳定，换一组只改随机种子，不会凭空造曲。 */
+  let recsSeed = 0;
+  function renderRecs(previousIds) {
+    if (!A.recs) return;
+    const data = A.recs.build(recsSeed, Array.isArray(previousIds) ? previousIds : []);
+    const forYou = data.forYou || [], memories = data.memories || [];
+    const forShelf = $('#recsShelf'), memShelf = $('#memoryShelf');
+    const memSection = $('#memorySection');
+    if ($('#recsReason')) $('#recsReason').textContent = data.reasons.forYou;
+    if (forShelf) {
+      forShelf.innerHTML = forYou.length ? forYou.map((t, i) => trackCard(t, i)).join('')
+        : '<div class="cloud-rec-loading"><i></i><span>再多听几首，声迹就会更懂你</span></div>';
+      bindTrackCards(forShelf);
+    }
+    if (memSection) memSection.hidden = !memories.length;
+    if (memShelf) {
+      memShelf.innerHTML = memories.map((t, i) => trackCard(t, i)).join('');
+      bindTrackCards(memShelf);
+    }
+    if ($('#memoryReason')) $('#memoryReason').textContent = data.reasons.memories;
+  }
+  renderRecs();
+  const recsBtn = $('#recsRefresh');
+  if (recsBtn) recsBtn.addEventListener('click', () => {
+    const shelf = $('#recsShelf');
+    const oldIds = shelf ? Array.from(shelf.querySelectorAll('[data-track]')).map(x => x.dataset.track) : [];
+    let changed = false;
+    for (let i = 0; i < 8; i++) {
+      recsSeed = (recsSeed + 1) % 97;
+      renderRecs(oldIds);
+      const newIds = shelf ? Array.from(shelf.querySelectorAll('[data-track]')).map(x => x.dataset.track) : [];
+      if (newIds.length && (newIds[0] !== oldIds[0] || newIds.filter(id => oldIds.indexOf(id) < 0).length >= 2)) {
+        changed = true;
+        break;
+      }
+    }
+    recsBtn.classList.add('is-spinning');
+    setTimeout(() => recsBtn.classList.remove('is-spinning'), 620);
+    if (shelf) {
+      shelf.classList.remove('is-refreshing');
+      void shelf.offsetWidth;
+      shelf.classList.add('is-refreshing');
+      setTimeout(() => shelf.classList.remove('is-refreshing'), 900);
+    }
+    A.ui.toast(changed ? '换一组 · 看看新的声景' : '已经翻到这一组最合拍的歌了');
+  });
+  document.addEventListener('aura:cloudrecs', renderRecs);
+  document.addEventListener('aura:library', renderRecs);
+
+  function trackCard(t, i) {
+    /* 动态插入的卡片不要再带 .reveal：页面启动时的 IntersectionObserver
+       只观察了静态节点，后插入的卡片会永远停在 opacity:0，整条货架变成
+       一块“看不见但占着高度”的空白。 */
+    cardTracks.set(String(t.id), t);
+    const m = A.moods[t.emotion] || A.moods.warm;
+    return '<article class="track-card cover-wrap" data-track="' + t.id + '" style="--d:' + (i * .04) + 's">' +
+      '<div class="cover"><img src="' + cover(t) + '" alt="' + esc(t.title) + '封面" loading="lazy" decoding="async">' +
+      '<button class="cover-play" type="button" data-play="' + t.id + '" aria-label="播放' + esc(t.title) + '">' + A.icon('play') + '</button></div>' +
+      '<div><div class="t-title">' + esc(t.title) + '</div>' +
+      '<div class="t-sub">' + esc(t.artist) + ' · ' + m.label + '</div></div></article>';
+  }
+  function bindTrackCards(root) {
+    root.querySelectorAll('[data-track]').forEach(card => {
+      card.addEventListener('click', (ev) => {
+        const play = ev.target.closest('[data-play]');
+        playAndOpen(play ? play.dataset.play : card.dataset.track);
+      });
+    });
+  }
+
+  /* ————— 云端曲库：登录后才可见/可播 —————
+     服务端公开曲目异步同步后才进入 A.tracks；游客不显示曲目，也不把
+     云端缓存拉进列表，只留一个登录解锁提示。 */
+  function cloudTracks() {
+    if (!A.access || !A.access.isMember()) return [];
+    return A.tracks.filter(t => t && t.streamUrl && A.access.isCloud(t));
+  }
+  function renderCloudShelf() {
+    const list = cloudTracks();
+    const section = $('#cloudPreviewSection');
+    if (!section) return;
+    if (!A.access || !A.access.isMember()) {
+      section.hidden = false;
+      $('#cloudShelf').innerHTML =
+        '<button class="cloud-lock" type="button" id="cloudLoginGate">' +
+          '<span class="cl-icon" aria-hidden="true">♩</span>' +
+          '<span><b>云端曲库需要登录后试听</b><em>游客可继续浏览内置声景；登录后解锁云端曲目</em></span>' +
+          '<span class="cl-arrow" aria-hidden="true">→</span>' +
+        '</button>';
+      $('#cloudPreviewNote').textContent = '登录后解锁';
+      const gate = $('#cloudLoginGate');
+      if (gate) gate.addEventListener('click', () => A.access.blockCloud());
+      return;
+    }
+    section.hidden = !list.length;
+    if (!list.length) return;
+    $('#cloudShelf').innerHTML = list.slice(0, 6).map((t, i) => trackCard(t, i)).join('');
+    bindTrackCards($('#cloudShelf'));
+    /* 货架是异步补进来的，页面初始化时的 reveal 观察器还没看到这些节点，
+       这里直接点亮，避免“标题在、卡片全透明”的假空白。 */
+    $('#cloudShelf').querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+    $('#cloudPreviewNote').textContent = list.length + ' 首云端曲目';
+  }
+  renderCloudShelf();
+  document.addEventListener('aura:tracks', renderCloudShelf);
+  document.addEventListener('aura:session', renderCloudShelf);
+
+  /* ————— 云端为你：登录用户专属，真实 QQ 封面 ————— */
+  function renderCloudRec(state) {
+    const section = $('#cloudRecSection');
+    if (!section) return;
+    if (!A.access || !A.access.isMember()) {
+      section.hidden = true;
+      $('#cloudRecShelf').innerHTML = '';
+      return;
+    }
+    const list = (A.cloudRec && A.cloudRec.tracks) || [];
+    section.hidden = false;
+    if (!list.length) {
+      const errorText = (A.cloudRec && A.cloudRec.lastError) || '';
+      $('#cloudRecShelf').innerHTML =
+        '<div class="cloud-rec-loading"><i></i><span>' +
+        (state === 'error'
+          ? (errorText && /登录|链接/.test(errorText)
+            ? 'QQ 音乐登录已失效，请到“我的 → 播放与动效设置”重新登录后再试'
+            : '云端推荐暂时不可用，稍后再试')
+          : '正在按你的收藏口味挑选云端曲目…') +
+        '</span></div>';
+      return;
+    }
+    $('#cloudRecShelf').innerHTML = list.slice(0, 6).map((t, i) => trackCard(t, i)).join('');
+    bindTrackCards($('#cloudRecShelf'));
+    $('#cloudRecShelf').querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+  }
+  function loadCloudRec(force) {
+    if (!A.access || !A.access.isMember()) { renderCloudRec(); return Promise.resolve([]); }
+    const before = ((A.cloudRec && A.cloudRec.tracks) || []).map(t => t.id).join(',');
+    const btn = $('#cloudRecRefresh');
+    if (btn && force) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+    renderCloudRec('loading');
+    return A.cloudRec.load(force).then(list => {
+      renderCloudRec('ok');
+      if (force && A.ui && A.ui.toast) {
+        const after = (list || []).map(t => t.id).join(',');
+        A.ui.toast(after && after !== before ? '已换一批云端推荐' : '暂时没有新的云端推荐，稍后再试');
+      }
+      return list;
+    }).catch(() => {
+      renderCloudRec('error');
+      if (force && A.ui && A.ui.toast) A.ui.toast('云端推荐暂时不可用，稍后再试');
+    }).finally(() => {
+      if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+    });
+  }
+  renderCloudRec();
+  if (A.access && A.access.isMember() && !A.cloudRec.has()) loadCloudRec(false);
+  $('#cloudRecRefresh').addEventListener('click', () => loadCloudRec(true));
+  document.addEventListener('aura:cloudrecs', () => { renderHero(); renderDaily(); renderCloudRec('ok'); });
+  document.addEventListener('aura:tracks', () => { if (A.access && A.access.isMember()) { renderCloudRec(); renderHero(); renderDaily(); } });
+  document.addEventListener('aura:session', () => {
+    if (A.access && A.access.isMember()) {
+      if (A.cloudRec.has()) renderCloudRec('ok');
+      else loadCloudRec(false);
+    } else {
+      renderCloudRec();
+    }
+  });
+
+  /* ————— 歌单 ————— */
+  function renderPlaylistShelf() {
+    const root = $('#playlistShelf');
+    root.innerHTML = A.playlists.map((pl, i) => {
+      const first = A.data.byId(pl.ids[0]);
+      return '<article class="playlist-card card card--glass reveal" data-pl="' + pl.id + '" style="--d:' + (i * .05) + 's">' +
+        '<img class="pl-cover" src="' + cover(first) + '" alt="" loading="lazy" decoding="async">' +
+        '<div class="pl-meta"><div class="pl-name">' + esc(pl.name) + '</div>' +
+        '<div class="pl-desc">' + esc(pl.desc) + '</div>' +
+        '<div class="pl-count">' + pl.ids.length + ' 首 · ' + A.moods[pl.mood].name + '</div></div>' +
+        '<button class="pl-play" type="button" aria-label="播放歌单">' + A.icon('play') + '</button></article>';
+    }).join('');
+    $$('#playlistShelf [data-pl]').forEach(card => {
+      card.addEventListener('click', () => {
+        const pl = A.getPlaylist(card.dataset.pl);
+        if (pl && pl.tracks.length) playAndOpen(pl.tracks[0].id);
+      });
+    });
+    A.ui.reveal();
+  }
+  renderPlaylistShelf();
+
+  /* ————— 第三方歌单导入 ————— */
+  $('#importPlaylistOpen').addEventListener('click', () => A.ui.importPlaylist());
+  document.addEventListener('aura:playlists', () => renderPlaylistShelf());
+
+  /* ————— 榜单 ————— */
+  let chartKey = 'all';
+  $('#chartTabs').innerHTML = A.charts.map(c =>
+    '<button class="chip ' + (c.id === chartKey ? 'active' : '') + '" data-chart="' + c.id + '" type="button">' + c.name + '</button>'
+  ).join('');
+  const renderChart = () => {
+    const chart = A.charts.find(c => c.id === chartKey) || A.charts[0];
+    $('#chartDesc').textContent = chart.desc;
+    $('#chartList').innerHTML = chart.ids.map((id, i) => {
+      const t = A.data.byId(id);
+      return '<div class="track-row" data-chart-track="' + id + '">' +
+        '<span class="faint" style="width:18px;font-family:var(--font-display);font-size:13px">' + String(i + 1).padStart(2, '0') + '</span>' +
+        '<img class="tr-cover" src="' + cover(t) + '" alt="" loading="lazy">' +
+        '<div class="tr-meta"><div class="tr-title">' + esc(t.title) + '</div><div class="tr-sub">' + esc(t.artist) + ' · ' + A.moods[t.emotion].label + '</div></div>' +
+        '<span class="tr-dur">' + A.util.fmt(t.duration) + '</span></div>';
+    }).join('');
+    $$('#chartList [data-chart-track]').forEach(row => {
+      row.addEventListener('click', () => playAndOpen(row.dataset.chartTrack));
+    });
+  };
+  $$('#chartTabs [data-chart]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      chartKey = btn.dataset.chart;
+      $$('#chartTabs [data-chart]').forEach(b => b.classList.toggle('active', b === btn));
+      renderChart();
+    });
+  });
+  renderChart();
+
+  /* ————— 校园原创：常驻单曲 ————— */
+  const origin = [A.data.defaultTrackId];
+  $('#originStack').innerHTML = origin.map(id => {
+    const t = A.data.byId(id);
+    return '<img class="oc" src="' + cover(t) + '" alt="' + esc(t.title) + '" loading="lazy">';
+  }).join('');
+  $('#originPlay').addEventListener('click', () => playAndOpen(A.data.defaultTrackId));
+  $('#originPost').addEventListener('click', () => A.ui.go(A.ui.url('pages/community.html?topic=校园原创')));
+
+  /* ————— 本周情绪 ————— */
+  A.ui.lineChart($('#moodChart'), A.ui.moodData(7, A.store.diary()));
+
+  /* ————— 搜索 ————— */
+  const searchInput = $('#discoverSearch');
+  const panel = $('#searchPanel');
+  let searchTimer = null;
+  let searchSeq = 0;
+  let cloudMap = new Map();
+  const emptySearch = (q, cloudPending) => '<div class="faint" style="padding:20px;text-align:center;font-size:12px">' +
+    (cloudPending ? '正在搜索 QQ 音乐云端曲库…' : '没有找到「' + esc(q) + '」，试试“日落”“雨”“心跳”') + '</div>';
+  const bindSearchRows = () => {
+    panel.querySelectorAll('[data-search-track]').forEach(row => {
+      row.addEventListener('click', () => playAndOpen(row.dataset.searchTrack));
+    });
+    panel.querySelectorAll('[data-cloud-track]').forEach(row => {
+      row.addEventListener('click', () => {
+        const t = cloudMap.get(row.dataset.cloudTrack);
+        if (!t) return;
+        A.player.playExternal(t, { toast: false });
+        setTimeout(() => A.ui.go(A.ui.url('pages/player.html?id=' + encodeURIComponent(t.id) + '&autoplay=1')), 120);
+      });
+    });
+    if (A.qqLogin) A.qqLogin.bindOpenButtons(panel);
+  };
+  const renderSearch = async () => {
+    const raw = searchInput.value.trim();
+    const q = raw.toLowerCase();
+    if (!q) { searchSeq++; panel.classList.remove('on'); panel.innerHTML = ''; return; }
+    const seq = ++searchSeq;
+    const list = A.tracks.filter(t => (t.title + t.artist + t.album + t.mood + t.tags.join('')).toLowerCase().includes(q));
+    const localHTML = list.length ? list.map(t =>
+      '<div class="track-row" data-search-track="' + t.id + '">' +
+      '<img class="tr-cover" src="' + cover(t) + '" alt="" loading="lazy">' +
+      '<div class="tr-meta"><div class="tr-title">' + esc(t.title) + '</div><div class="tr-sub">' + esc(t.artist) + ' · ' + A.moods[t.emotion].label + '</div></div>' +
+      '<span class="tr-dur">' + A.util.fmt(t.duration) + '</span></div>'
+    ).join('') : '';
+    const cloudLoading = A.qq.ready() && A.access && A.access.isMember()
+      ? '<div class="search-cloud-head"><span>QQ 音乐 · 云端结果</span><em>搜索中…</em></div>'
+      : '';
+    panel.classList.add('on');
+    panel.innerHTML = (localHTML + cloudLoading) || emptySearch(q, false);
+    bindSearchRows();
+    if (A.access && !A.access.isMember()) {
+      panel.innerHTML = (localHTML || emptySearch(q, false)) +
+        '<div class="search-cloud-head"><span>QQ 音乐 · 云端结果</span><em>需要登录</em></div>' +
+        '<div class="faint" style="padding:18px 12px;text-align:center;font-size:12px;line-height:1.8">未登录不能试听云端曲库。<br>登录后即可搜索并播放 QQ 音乐与第三方云端歌单。' +
+        '<div style="margin-top:10px"><button class="btn btn--sm btn--ghost" type="button" data-cloud-login>登录后解锁</button></div></div>';
+      bindSearchRows();
+      const gate = panel.querySelector('[data-cloud-login]');
+      if (gate) gate.addEventListener('click', () => A.access.blockCloud());
+      return;
+    }
+    if (!A.qq.ready()) return;
+
+    const cloud = await A.qq.search(raw);
+    if (seq !== searchSeq) return;
+    cloudMap = new Map(cloud.map(t => [t.id, t]));
+    let html = localHTML;
+    if (cloud.length) {
+      html += '<div class="search-cloud-head"><span>QQ 音乐 · 云端结果</span><em>' + cloud.length + ' 首</em></div>' +
+        cloud.map(t =>
+          '<div class="track-row" data-cloud-track="' + t.id + '">' +
+          '<img class="tr-cover" src="' + cover(t) + '" alt="" loading="lazy">' +
+          '<div class="tr-meta"><div class="tr-title">' + esc(t.title) + '</div><div class="tr-sub">' + esc(t.artist) + ' · ' + esc(t.album || 'QQ 音乐') + '</div></div>' +
+          '<span class="tr-dur">云端</span></div>'
+        ).join('');
+    } else {
+      const reason = A.qq.lastError ? '（' + esc(A.qq.lastError) + '）' : '';
+      html += '<div class="search-cloud-head"><span>QQ 音乐 · 云端结果</span><em>暂不可用</em></div>' +
+        '<div class="faint" style="padding:16px 12px;text-align:center;font-size:12px">没有拿到可播放地址' + reason +
+        '</div><div class="faint" style="padding:0 12px 16px;text-align:center;font-size:12px">请确认 QQMusicApi 的 3300 服务正常，并打开 QQ 登录窗口更新 Cookie。' +
+        '<div style="margin-top:10px"><button class="btn btn--sm btn--ghost" type="button" data-qq-open>打开 QQ 登录窗口</button></div></div>';
+    }
+    panel.innerHTML = html || emptySearch(q, false);
+    bindSearchRows();
+  };
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderSearch, 220);
+  });
+  searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); renderSearch(); } if (e.key === 'Escape') { searchInput.value = ''; renderSearch(); searchInput.blur(); } });
+  $('#searchGo').addEventListener('click', renderSearch);
+  document.addEventListener('aura:qq-ready', () => {
+    if (searchInput.value.trim()) renderSearch();
+  });
+
+  /* ————— 搜索快捷 ————— */
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  });
+
+  A.ui.reveal();
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

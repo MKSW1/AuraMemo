@@ -1,0 +1,48 @@
+# ---- 依赖 ----
+node_modules/
+*/node_modules/
+**/node_modules/
+
+# ---- 本地数据 / 隐私（库里含账号、SMTP 授权码、QQ 登录态，绝不入库）----
+database/
+QQMusicApi/
+.env
+.env.*
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ---- 发布产物（统一放 GitHub Releases，不进版本库）----
+dist/
+install_package/
+Buildexe/dist/
+Buildexe/install_package/
+BuildApp/output/
+*.apk
+*.aab
+*.idsig
+*.exe
+*.msi
+*.blockmap
+*.7z
+
+# ---- 签名材料（绝不能公开）----
+*.jks
+*.keystore
+*.p12
+*.pfx
+BuildApp/keystore/
+
+# ---- 构建中间目录 / QA 产物 ----
+BuildApp/build/
+BuildApp/app/src/main/assets/www/
+dist/win-unpacked/
+Buildexe/_test/
+qa-*
+final-*
+
+# ---- 杂项 ----
+*.log
+.DS_Store
+Thumbs.db

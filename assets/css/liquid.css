@@ -1,0 +1,316 @@
+@import url('../fonts/aura-fonts.css?v=20261125g');
+
+/* ==========================================================================
+   AuraMemo · 2026 Liquid Black Glass
+   reference: Venture cinematic space-travel / liquid-glass
+   ========================================================================== */
+
+:root{
+  --bg:#000;
+  --bg-2:#050506;
+  --ink:#f7f5f3;
+  --ink-soft:rgba(247,245,243,.84);
+  --dim:rgba(247,245,243,.56);
+  --faint:rgba(247,245,243,.30);
+
+  --glass:rgba(255,255,255,.01);
+  --glass-2:rgba(255,255,255,.055);
+  --stroke:rgba(255,255,255,.13);
+  --stroke-strong:rgba(255,255,255,.26);
+  --line:rgba(255,255,255,.10);
+
+  --radius:28px;
+  --radius-s:20px;
+  --radius-xs:14px;
+  --shadow:0 28px 80px rgba(0,0,0,.55);
+  --shadow-soft:0 16px 44px rgba(0,0,0,.36);
+
+  --font-display:'Instrument Serif','Marcellus','Times New Roman','Songti SC',serif;
+  --font-serif:'Instrument Serif','Noto Serif SC','Songti SC','STSong','SimSun',serif;
+  --font-ui:'Barlow','Space Grotesk','PingFang SC','Microsoft YaHei',system-ui,sans-serif;
+
+  --liquid-border:linear-gradient(180deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,.14) 20%,rgba(255,255,255,0) 42%,rgba(255,255,255,0) 58%,rgba(255,255,255,.14) 80%,rgba(255,255,255,.46) 100%);
+  --liquid-sheen:inset 0 1px 1px rgba(255,255,255,.16), inset 0 -1px 1px rgba(255,255,255,.06);
+}
+
+html{background:#000;overflow-x:clip}
+body{
+  background:transparent;
+  color:var(--ink);
+  font-family:var(--font-ui);
+  letter-spacing:.01em;
+  overflow-x:clip;
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(90% 70% at 50% 0%,rgba(255,255,255,.04),transparent 55%),
+    linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.58));
+}
+
+/* ——————————————————————————— 全局视频背景 ——————————————————————————— */
+#auraAmbient{position:fixed;inset:0;z-index:-5;overflow:hidden;pointer-events:none;background:#020204}
+.aura-bg-video{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;
+  opacity:0;transition:opacity 1.2s ease;
+  filter:saturate(132%) contrast(108%) brightness(1.04);
+  transform:scale(1.04);
+}
+.aura-bg-video.is-ready{opacity:1}
+.aura-bg-fallback{
+  position:absolute;inset:0;background:
+    radial-gradient(70% 65% at 72% 22%,rgba(154,96,255,.18),transparent 58%),
+    radial-gradient(80% 70% at 22% 74%,rgba(255,96,178,.12),transparent 62%),
+    radial-gradient(60% 60% at 54% 44%,rgba(58,105,255,.12),transparent 68%),
+    linear-gradient(145deg,#050507 0%,#0a0911 48%,#030304 100%);
+}
+.aura-bg-veil{
+  position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(84% 84% at 50% 42%,rgba(3,4,7,.26) 0%,rgba(3,4,7,.16) 46%,rgba(0,0,0,.62) 100%),
+    linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.08) 36%,rgba(0,0,0,.36) 100%);
+}
+#auraAmbient .ambient{
+  position:absolute;inset:0;background:transparent;opacity:.28;
+}
+#auraAmbient .ambient .orb{filter:blur(12px);opacity:.24}
+#auraAmbient .grain{position:absolute;inset:0;opacity:.16}
+#auraAmbient .vignette{
+  position:absolute;inset:0;
+  background:radial-gradient(120% 100% at 50% 42%,transparent 48%,rgba(0,0,0,.66) 100%);
+}
+
+/* ——————————————————————————— 液态玻璃 ——————————————————————————— */
+.liquid-glass,
+.glass,
+.modal-card,
+.search-panel,
+.drawer-panel{
+  position:relative;
+  background:
+    radial-gradient(130% 130% at 8% -20%,rgba(255,255,255,.05),transparent 56%),
+    linear-gradient(180deg,rgba(9,9,12,.28) 0%,rgba(2,2,4,.10) 100%);
+  background-blend-mode:normal;
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:var(--shadow),var(--liquid-sheen);
+  -webkit-backdrop-filter:blur(26px) saturate(145%);
+  backdrop-filter:blur(26px) saturate(145%);
+  border-radius:var(--radius);
+  isolation:isolate;
+  transform:translateZ(0);
+  backface-visibility:hidden;
+}
+.liquid-glass::before,
+.glass::before,
+.modal-card::before,
+.search-panel::before,
+.drawer-panel::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
+  background:var(--liquid-border);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  opacity:.82;
+}
+.glass--soft{backdrop-filter:blur(16px) saturate(135%);-webkit-backdrop-filter:blur(16px) saturate(135%);box-shadow:var(--shadow-soft),var(--liquid-sheen)}
+.glass--deep,
+.liquid-glass-strong{
+  background:
+    radial-gradient(130% 130% at 10% -24%,rgba(255,255,255,.055),transparent 58%),
+    linear-gradient(180deg,rgba(8,8,10,.34),rgba(1,1,2,.14));
+  -webkit-backdrop-filter:blur(50px) saturate(150%);
+  backdrop-filter:blur(50px) saturate(150%);
+  box-shadow:0 30px 100px rgba(0,0,0,.46),inset 0 1px 1px rgba(255,255,255,.15);
+}
+.glass-tint{
+  background:
+    radial-gradient(120% 140% at 0% 0%,rgba(var(--ac-rgb),.12),transparent 55%),
+    linear-gradient(180deg,rgba(8,8,10,.62),rgba(2,2,4,.36));
+}
+
+/* 页面内容 */
+.page{padding-top:calc(108px + var(--safe-top));padding-bottom:calc(var(--tab-h) + 128px + var(--safe-bottom))}
+.page-head h1,.title-xl,.title-lg,.section-head h2,.panel-head h3{font-family:var(--font-display);font-weight:400;letter-spacing:.01em}
+.title-xl{font-size:clamp(36px,5.4vw,64px);line-height:1.02;letter-spacing:-.015em}
+.title-lg{font-size:clamp(26px,3.2vw,38px)}
+.eyebrow{color:rgba(255,255,255,.62);letter-spacing:.28em}
+.eyebrow::before{background:linear-gradient(90deg,var(--ac),transparent)}
+body[data-mood] .accent{color:var(--ac)}
+
+/* ——————————————————————————— 浮动顶栏 ——————————————————————————— */
+.topbar{
+  top:calc(16px + var(--safe-top));left:50%;right:auto;transform:translateX(-50%);
+  width:min(1180px,calc(100% - 32px));padding:0;
+  border:1px solid rgba(255,255,255,.11);border-radius:999px;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),
+    rgba(3,3,5,.76);
+  -webkit-backdrop-filter:blur(40px) saturate(155%);
+  backdrop-filter:blur(40px) saturate(155%);
+  box-shadow:0 24px 70px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.13);
+  overflow:visible;
+}
+.topbar::before{
+  content:"";display:block;position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
+  background:var(--liquid-border);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;opacity:.9;
+}
+/* 浮动胶囊上方留出的 10px 安全条由 glass.css 的 html::before 统一处理，
+   这里不能再用 .topbar::after：会被 topbar 的堆叠上下文压到页面内容下面。 */
+.topbar .shell{height:62px;padding:0 18px}
+.brand-mark{
+  width:38px;height:38px;border:1px solid rgba(255,255,255,.14);
+  background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.18),rgba(255,255,255,.03) 60%,rgba(0,0,0,.3));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2);backdrop-filter:blur(12px);
+}
+.brand-name{font-family:var(--font-display);font-size:21px;letter-spacing:.13em;font-style:italic;color:#fff}
+.brand-sub{font-family:var(--font-ui);font-size:8px;letter-spacing:.34em;color:rgba(255,255,255,.42)}
+.user-chip{
+  background:rgba(255,255,255,.025);border-color:rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);backdrop-filter:blur(20px);
+}
+.icon-btn{
+  background:rgba(255,255,255,.02);border-color:rgba(255,255,255,.12);
+  color:rgba(255,255,255,.68);backdrop-filter:blur(20px);
+}
+.icon-btn:hover{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.07)}
+
+/* ——————————————————————————— 胶囊 / 按钮 ——————————————————————————— */
+.btn{background:rgba(255,255,255,.015);border-color:rgba(255,255,255,.12);color:#fff}
+.btn:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.38)}
+.btn--primary{
+  background:rgba(247,245,243,.94);border-color:rgba(255,255,255,.6);color:#050507;
+  box-shadow:0 12px 38px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.75);
+}
+.btn--primary:hover{background:#fff;box-shadow:0 16px 46px rgba(0,0,0,.5),inset 0 1px 0 #fff}
+.btn--ghost{background:rgba(255,255,255,.02)}
+.chip{
+  background:rgba(255,255,255,.025);border-color:rgba(255,255,255,.11);color:rgba(255,255,255,.68);
+  backdrop-filter:blur(18px);
+}
+.chip:hover{color:#fff;border-color:rgba(255,255,255,.3)}
+.chip.active{color:#fff;border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.08)}
+.tag{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.10);color:rgba(255,255,255,.58)}
+.card{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012)),
+    rgba(3,3,5,.28);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 50px rgba(0,0,0,.26);
+  backdrop-filter:blur(24px) saturate(140%);
+}
+.card:hover{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.018)),rgba(3,3,5,.34);border-color:rgba(255,255,255,.2)}
+.track-row:hover{background:rgba(255,255,255,.04)}
+.track-row.is-current{background:rgba(255,255,255,.06);box-shadow:inset 2px 0 0 rgba(255,255,255,.8)}
+.section-head h2::before{background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.2));box-shadow:0 0 18px rgba(255,255,255,.3)}
+.section-head .more{color:rgba(255,255,255,.44)}
+.input-wrap,.input,.discover-search{
+  background:rgba(255,255,255,.025);border-color:rgba(255,255,255,.11);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(20px);
+}
+
+/* ——————————————————————————— 底部 TabBar ——————————————————————————— */
+.tabbar{
+  bottom:calc(14px + var(--safe-bottom));
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.012)),
+    rgba(2,2,4,.56);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 26px 70px rgba(0,0,0,.64),inset 0 1px 1px rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(48px) saturate(155%);
+  backdrop-filter:blur(48px) saturate(155%);
+}
+.tabbar::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
+  background:var(--liquid-border);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;opacity:.8;
+}
+.tab-ink{
+  background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.22);
+  box-shadow:0 8px 22px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.tab{color:rgba(255,255,255,.48)}
+.tab:hover{color:rgba(255,255,255,.8)}
+.tab.active{color:#fff}
+
+/* ——————————————————————————— 迷你播放器（全站） ——————————————————————————— */
+.mini{
+  width:min(720px,calc(100% - 30px));
+  background:
+    radial-gradient(100% 180% at 0% 0%,rgba(255,255,255,.06),transparent 54%),
+    linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),
+    rgba(2,2,4,.56);
+  border:1px solid rgba(255,255,255,.13);
+  box-shadow:0 28px 80px rgba(0,0,0,.62),inset 0 1px 1px rgba(255,255,255,.15);
+  -webkit-backdrop-filter:blur(48px) saturate(160%);
+  backdrop-filter:blur(48px) saturate(160%);
+  padding:10px 14px 10px 10px;gap:14px;
+}
+.mini::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
+  background:var(--liquid-border);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;opacity:.85;
+}
+.mini:hover{transform:translateX(-50%) translateY(-3px);border-color:rgba(255,255,255,.24)}
+.mini-cover{width:50px;height:50px;border-radius:14px;border-color:rgba(255,255,255,.2);box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.mini-title{font-size:14px;color:#fff}
+.mini-sub{font-size:10px;color:rgba(255,255,255,.5)}
+.mini-actions{gap:6px}
+.mini-btn{
+  width:38px;height:38px;color:rgba(255,255,255,.66);
+  border:1px solid transparent;background:rgba(255,255,255,.015);
+}
+.mini-btn:hover{color:#fff;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
+.mini-play{
+  width:42px;height:42px;color:#fff;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.26);box-shadow:0 10px 28px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.mini-play:hover{color:#fff;background:rgba(255,255,255,.20);border-color:rgba(255,255,255,.38)}
+.mini-play svg{color:#fff;filter:drop-shadow(0 0 6px rgba(255,255,255,.45))}
+.mini-progress{background:rgba(255,255,255,.07)}
+.mini-progress i{background:linear-gradient(90deg,rgba(255,255,255,.75),rgba(var(--ac-rgb),.95));box-shadow:0 0 12px rgba(var(--ac-rgb),.55)}
+
+/* ——————————————————————————— 弹层 / 通知 ——————————————————————————— */
+.modal{background:rgba(0,0,0,.66);backdrop-filter:blur(18px)}
+.toast{
+  background:rgba(4,4,8,.72);border-color:rgba(255,255,255,.16);color:#fff;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);backdrop-filter:blur(40px);
+}
+.toast .dot{background:#fff;box-shadow:0 0 10px rgba(255,255,255,.8)}
+
+/* ——————————————————————————— 响应式 ——————————————————————————— */
+@media (max-width:900px){
+  .topbar{top:calc(10px + var(--safe-top));width:calc(100% - 20px);padding-top:0!important}
+  .topbar .shell{height:58px;padding:0 12px}
+  .brand-name{font-size:18px}
+  .brand-sub{display:none}
+  .page{padding-top:calc(92px + var(--safe-top))}
+}
+@media (max-width:640px){
+  .mini{
+    width:calc(100% - 16px);bottom:calc(var(--tab-h) + 18px + var(--safe-bottom));
+    padding:8px 9px 8px 8px;border-radius:20px;gap:8px;
+  }
+  .mini-cover{width:42px;height:42px;border-radius:12px}
+  .mini-title{font-size:12.5px}
+  .mini-sub{font-size:9px}
+  .mini .eq{display:none}
+  .mini-actions{gap:2px}
+  .mini-btn{width:34px;height:34px;display:grid}
+  .mini-play{width:38px;height:38px}
+  .mini-btn svg{width:15px;height:15px}
+  .mini-actions .mini-btn:not(.mini-play){display:grid}
+}
+@media (max-width:420px){
+  .mini-meta{max-width:calc(100% - 160px)}
+  .mini-actions .mini-btn{width:32px;height:32px}
+  .mini-actions .mini-btn svg{width:14px;height:14px}
+  .mini-play{width:36px;height:36px}
+}

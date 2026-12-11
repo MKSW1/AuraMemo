@@ -1,0 +1,2815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<!--
+  AUREOLE · 星核圣殿
+  实时三维数字艺术 — WebGL2 / Three.js / 自定义 GLSL
+  建议通过本地 HTTP 服务打开（见 README）；Three.js 已本地化，字体联网加载、断网回退系统字体。
+  交互:拖动环视 / 滚轮·双指缩放 / 拂动扰动星尘 / 双击或按钮释放共振
+  快捷键:空格 暂停 · R 共振 · 1/2/3 光谱 · M 声景 · D 漂移 · 0 重置视角 · S 保存此刻
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04060c">
+<meta name="description" content="AuraMemo 声迹 · 星核圣殿：听一首歌，让情绪决定光谱。">
+<title>AUREOLE · 星核圣殿</title>
+<link rel="icon" type="image/svg+xml" href="assets/media/aura-mark.svg">
+<script src="assets/js/theme-init.js?v=20261205v2"></script>
+<link rel="stylesheet" href="assets/fonts/aura-fonts.css?v=20261205v2">
+<script type="importmap">
+{ "imports": {
+  "three": "./assets/vendor/three/build/three.module.js",
+  "three/addons/": "./assets/vendor/three/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  --ac:#f5b352; --ac2:#63d9ff;
+  --ink:#eae6db; --dim:rgba(234,230,219,.55);
+  --bg:#04060c; --panel:rgba(9,13,22,.58);
+}
+*{box-sizing:border-box}
+html:not(.aura-routed),html:not(.aura-routed) body{height:100%}
+html:not(.aura-routed) body{
+  margin:0; overflow:hidden; background:var(--bg); color:var(--ink);
+  font-family:'Space Grotesk',system-ui,'PingFang SC','Microsoft YaHei',sans-serif;
+  -webkit-user-select:none; user-select:none; height:100dvh;
+  -webkit-tap-highlight-color:transparent;
+}
+.hidden{display:none!important}
+#stage{position:fixed; inset:0; z-index:0;
+  /* 首帧占位：WebGL 在手机/电脑上都要编译着色器、重建 RenderTarget；
+     在画布真正画出第一帧之前，这一层先给出与星核一致的深空光，
+     避免空白 canvas 先闪一帧纯黑。 */
+  background:
+    radial-gradient(52% 46% at 50% 38%,rgba(34,22,50,.96) 0%,rgba(9,7,17,.96) 44%,#04060c 78%,#04060c 100%);
+}
+#stage canvas{display:block; width:100%; height:100%;opacity:0;visibility:hidden;transition:opacity .42s ease}
+#stage.is-ready canvas{opacity:1;visibility:visible}
+
+/* ————— 标题 ————— */
+#masthead{
+  position:fixed; top:calc(20px + var(--safe-top,env(safe-area-inset-top,0px))); left:24px;
+  z-index:10; pointer-events:none; max-width:60vw;
+}
+#masthead .overline{
+  font-size:9.5px; letter-spacing:.34em; color:var(--dim); text-transform:uppercase;
+}
+#masthead h1{
+  margin:8px 0 6px; font-family:'Marcellus',serif; font-weight:400;
+  font-size:clamp(26px,4.2vw,44px); letter-spacing:.30em; color:#f4efe2;
+  text-shadow:0 0 34px color-mix(in srgb, var(--ac) 40%, transparent);
+  transition:text-shadow 1.2s;
+}
+#masthead .sub{
+  font-family:'Noto Serif SC',serif; font-size:clamp(10px,1.3vw,13px);
+  letter-spacing:.42em; color:var(--dim);
+}
+#masthead .sub b{color:var(--ac); font-weight:500; transition:color 1.2s}
+#masthead .rule{
+  width:130px; height:1px; margin-top:12px;
+  background:linear-gradient(90deg,var(--ac),transparent); transition:background 1.2s;
+}
+#stats{
+  margin-top:10px; font-size:9.5px; letter-spacing:.19em;
+  color:rgba(208,222,240,.74);
+}
+#masthead .switch-lq{
+  pointer-events:auto; display:inline-flex; align-items:center; gap:7px;
+  margin-top:13px; padding:7px 12px; border-radius:999px;
+  border:1px solid rgba(245,179,82,.24);
+  background:rgba(7,10,17,.48);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  color:rgba(245,179,82,.86); font:500 10px/1 'Space Grotesk',sans-serif;
+  letter-spacing:.16em; text-decoration:none; width:fit-content;
+  transition:color .25s,border-color .25s,box-shadow .25s,transform .15s;
+}
+#masthead .switch-lq:hover{
+  color:#ffd69b; border-color:rgba(245,179,82,.5);
+  box-shadow:0 0 20px rgba(245,179,82,.16); transform:translateY(-1px);
+}
+#masthead .switch-lq svg{width:11px;height:11px}
+
+/* ————— 右上工具 ————— */
+#tools{
+  position:fixed; top:calc(16px + var(--safe-top,env(safe-area-inset-top,0px))); right:16px;
+  display:flex; gap:8px; z-index:10; flex-wrap:wrap; justify-content:flex-end; max-width:46vw;
+}
+.tool{
+  width:40px; height:40px; border-radius:12px; cursor:pointer;
+  background:var(--panel); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.10); color:var(--dim);
+  display:grid; place-items:center; padding:0;
+  transition:color .3s,border-color .3s,box-shadow .3s,transform .15s;
+}
+.tool:hover{color:var(--ink); border-color:color-mix(in srgb,var(--ac) 45%,transparent); box-shadow:0 0 18px color-mix(in srgb,var(--ac) 22%,transparent)}
+.tool:active{transform:scale(.93)}
+.tool.on{color:var(--ac); border-color:color-mix(in srgb,var(--ac) 55%,transparent)}
+.tool svg{width:18px; height:18px}
+#btnQuality{width:auto; padding:0 13px; font:500 10px 'Space Grotesk'; letter-spacing:.18em}
+
+/* ————— 底部控制坞 ————— */
+#dock{
+  position:fixed; left:50%; transform:translateX(-50%);
+  bottom:calc(16px + env(safe-area-inset-bottom));
+  z-index:10; display:flex; flex-direction:column; align-items:center; gap:10px;
+  width:min(94vw,920px); pointer-events:none;
+}
+#hint{
+  font-size:10.5px; letter-spacing:.22em; color:rgba(205,218,235,.64);
+  text-align:center; transition:opacity 1.2s; opacity:.9;
+  text-shadow:0 2px 12px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.8);
+}
+#hint.dim{opacity:.38}
+#bar{
+  pointer-events:auto; display:flex; align-items:center; gap:14px;
+  padding:12px 16px; border-radius:18px; max-width:100%;
+  background:linear-gradient(165deg,rgba(15,21,34,.72),rgba(6,9,16,.58));
+  -webkit-backdrop-filter:blur(22px) saturate(1.35); backdrop-filter:blur(22px) saturate(1.35);
+  border:1px solid rgba(255,255,255,.1);
+  border-color:color-mix(in srgb,var(--ac) 24%, rgba(255,255,255,.06));
+  box-shadow:0 18px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  overflow-x:auto; scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--ac) 55%,transparent) rgba(255,255,255,.05);
+  transition:border-color 1.2s;
+}
+#bar::-webkit-scrollbar{height:4px}
+#bar::-webkit-scrollbar-track{background:rgba(255,255,255,.05); border-radius:2px}
+#bar::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ac) 55%,transparent); border-radius:2px}
+#bar::-webkit-scrollbar-thumb:hover{background:var(--ac)}
+.vsep{width:1px; height:28px; flex:none; background:linear-gradient(180deg,transparent,rgba(255,255,255,.16),transparent)}
+
+#btnRes{
+  flex:none; display:flex; align-items:center; gap:10px; padding:10px 18px;
+  border-radius:999px; cursor:pointer; position:relative;
+  background:linear-gradient(135deg,rgba(245,179,82,.22),rgba(99,217,255,.10));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 26%,transparent),color-mix(in srgb,var(--ac2) 12%,transparent));
+  border:1px solid var(--ac); color:#fdf6e8;
+  font-family:'Noto Serif SC',serif; font-size:13px; letter-spacing:.28em;
+  transition:box-shadow .3s,transform .15s,border-color 1.2s,background 1.2s;
+}
+#btnRes:hover{box-shadow:0 0 28px color-mix(in srgb,var(--ac) 38%,transparent)}
+#btnRes:active{transform:scale(.96)}
+#btnRes .orb{
+  width:10px; height:10px; border-radius:50%; flex:none;
+  background:radial-gradient(circle at 35% 35%, #fff, var(--ac) 65%);
+  box-shadow:0 0 12px var(--ac); animation:orbPulse 2.6s ease-in-out infinite;
+}
+@keyframes orbPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.72);opacity:.7}}
+#btnRes.firing::after{
+  content:''; position:absolute; inset:-1px; border-radius:inherit;
+  border:1px solid var(--ac); animation:ping .9s ease-out forwards; pointer-events:none;
+}
+@keyframes ping{from{opacity:.9; transform:scale(1)}to{opacity:0; transform:scale(1.65)}}
+
+.iconbtn{
+  flex:none; width:38px; height:38px; border-radius:11px; cursor:pointer;
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.10);
+  color:var(--dim); display:grid; place-items:center; padding:0;
+  transition:color .3s,border-color .3s,transform .15s;
+}
+.iconbtn:hover{color:var(--ac); border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
+.iconbtn:active{transform:scale(.92)}
+.iconbtn svg{width:16px; height:16px}
+
+.ctl{display:flex; flex-direction:column; gap:4px; min-width:128px; flex:1 1 128px}
+.ctl label{display:flex; justify-content:space-between; font-size:9.5px; letter-spacing:.26em; color:var(--dim)}
+.ctl label output{color:var(--ac); font-family:'Space Grotesk'; letter-spacing:.08em; transition:color 1.2s}
+input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:22px; background:transparent; cursor:pointer; --p:62%; margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:3px; border-radius:2px;
+  background:linear-gradient(90deg,var(--ac) var(--p),rgba(170,190,220,.16) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:13px; height:13px; border-radius:50%;
+  background:var(--ac); margin-top:-5px; border:2px solid #0b0f18;
+  box-shadow:0 0 10px color-mix(in srgb,var(--ac) 70%,transparent); transition:transform .15s}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.25)}
+input[type=range]::-moz-range-track{height:3px; border-radius:2px; background:rgba(170,190,220,.16)}
+input[type=range]::-moz-range-progress{height:3px; border-radius:2px; background:var(--ac)}
+input[type=range]::-moz-range-thumb{width:11px; height:11px; border-radius:50%; background:var(--ac); border:2px solid #0b0f18; box-shadow:0 0 10px var(--ac)}
+
+.seg{flex:none; display:flex; border:1px solid rgba(255,255,255,.10); border-radius:12px; overflow:hidden; background:rgba(255,255,255,.03)}
+.seg button{
+  display:flex; align-items:center; gap:7px; padding:9px 13px; cursor:pointer;
+  background:none; border:0; color:var(--dim);
+  font-family:'Noto Serif SC',serif; font-size:11px; letter-spacing:.18em;
+  transition:color .3s,background .3s;
+}
+.seg button i{width:8px; height:8px; border-radius:50%; flex:none; background:var(--c); box-shadow:0 0 6px var(--c)}
+.seg button:hover{color:var(--ink)}
+.seg button.on{color:var(--ink); background:color-mix(in srgb,var(--c) 16%,transparent)}
+.seg button.on i{box-shadow:0 0 11px var(--c)}
+
+button:focus-visible,input:focus-visible{outline:1px solid var(--ac); outline-offset:2px}
+
+/* ————— 光标 / 快门 / 幕布 ————— */
+#cursor{
+  position:fixed; left:0; top:0; width:30px; height:30px; border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);
+  pointer-events:none; z-index:6; mix-blend-mode:screen; opacity:0;
+  transition:opacity .4s,width .2s,height .2s,border-color 1.2s;
+}
+#cursor.drag{width:46px; height:46px}
+#flash{position:fixed; inset:0; background:#fff8ea; opacity:0; pointer-events:none; z-index:90}
+#flash.snap{animation:shutter .32s ease-out}
+@keyframes shutter{0%{opacity:.55}100%{opacity:0}}
+
+#veil{
+  position:fixed; inset:0;
+  background:
+    radial-gradient(62% 48% at 50% 42%, #241a3b 0%, #0d0b19 44%, #04060c 100%);
+  z-index:100;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;
+  transition:opacity 1s;
+}
+#veil.gone{opacity:0; pointer-events:none}
+#veil .vring{
+  width:72px; height:72px; border-radius:50%;
+  border:1px solid rgba(245,179,82,.18); border-top-color:var(--ac);
+  animation:spin 2.2s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+#veil h2{margin:0; font-family:'Marcellus',serif; font-weight:400; font-size:26px; letter-spacing:.44em; color:#f4efe2; text-indent:.44em}
+#veilStatus{font-size:10px; letter-spacing:.32em; color:var(--dim); text-align:center; padding:0 20px; line-height:2}
+#veilStatus.err{color:#ff8a7a}
+#veilRetry{
+  padding:9px 26px; border-radius:999px; cursor:pointer;
+  background:none; border:1px solid var(--ac); color:var(--ink);
+  font-family:'Noto Serif SC',serif; font-size:12px; letter-spacing:.3em;
+}
+
+/* ————— 入场 ————— */
+#masthead>*, #tools, #dock{opacity:0}
+body.ready #masthead>*{animation:riseIn 1.1s cubic-bezier(.2,.7,.2,1) both}
+body.ready #masthead .overline{animation-delay:.25s}
+body.ready #masthead h1{animation-delay:.4s}
+body.ready #masthead .sub{animation-delay:.6s}
+body.ready #masthead .rule{animation-delay:.75s}
+body.ready #stats{animation-delay:.95s}
+body.ready #tools{animation:fadeIn 1.2s .9s both}
+body.ready #dock{animation:fadeIn 1.4s 1.15s both}
+@keyframes riseIn{from{opacity:0; transform:translateY(14px)}to{opacity:1; transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ————— 响应式 ————— */
+@media (max-width:880px){
+  #bar{flex-wrap:wrap; justify-content:center; row-gap:10px; overflow:visible}
+  .vsep{display:none}
+  .ctl{flex:1 1 40%}
+}
+@media (max-width:760px){
+  #stats{display:none}
+  #masthead{left:16px}
+  .tool{width:35px; height:35px; border-radius:10px}
+  #tools{gap:6px}
+  #hint{font-size:9px; letter-spacing:.14em}
+  #btnRes{padding:9px 15px; font-size:12px}
+  .seg button{padding:8px 10px; font-size:10px}
+}
+@media (max-width:560px){
+  #masthead .overline{display:none}
+  #masthead h1{margin-top:2px}
+}
+@media (max-height:480px){
+  #bar{padding:8px 12px; gap:10px}
+  #hint{display:none}
+  #masthead h1{font-size:22px}
+}
+/* ————— 声迹中枢：左上三键胶囊 ————— */
+#masthead .core-capsule{
+  pointer-events:auto; position:relative; display:inline-flex; align-items:center; gap:4px;
+  margin-top:13px; padding:5px; border-radius:999px;
+  background:linear-gradient(145deg,rgba(17,24,35,.72),rgba(7,11,18,.62));
+  border:1px solid rgba(245,179,82,.24);
+  box-shadow:0 10px 28px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.10);
+  animation:capsuleIn .8s var(--ease-out) both;
+}
+@keyframes capsuleIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#masthead .core-capsule .cc-key{
+  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  background:transparent;
+  color:var(--dim);border:1px solid transparent;transition:color .25s,background .25s,border-color .25s,transform .18s;
+}
+#masthead .core-capsule .cc-key:hover{color:var(--ink);background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12)}
+#masthead .core-capsule .cc-key:active{transform:scale(.92)}
+#masthead .core-capsule .cc-key svg{width:16px;height:16px}
+#masthead .core-capsule .cc-orb{
+  color:var(--ac);border-color:color-mix(in srgb,var(--ac) 48%,transparent);
+  background:color-mix(in srgb,var(--ac) 10%,transparent);
+  box-shadow:inset 0 0 14px color-mix(in srgb,var(--ac) 18%,transparent);
+}
+#masthead .core-capsule .cc-orb .orb{
+  width:13px;height:13px;border-radius:50%;display:block;
+  background:radial-gradient(circle at 34% 30%,#fff,var(--ac) 58%,rgba(245,179,82,.35) 100%);
+  box-shadow:0 0 13px var(--ac);animation:orbPulse 2.6s ease-in-out infinite;
+}
+#masthead .core-capsule .cc-caption{
+  position:absolute;left:50%;bottom:-19px;transform:translateX(-50%);white-space:nowrap;
+  font:500 8px 'Space Grotesk',system-ui;letter-spacing:.22em;color:rgba(234,230,219,.42);font-style:normal;
+}
+@media (max-width:560px){
+  #masthead .core-capsule .cc-key{width:34px;height:34px}
+  #masthead .core-capsule .cc-caption{display:none}
+}
+
+/* ————— 播放三键 ————— */
+#bar{width:auto;max-width:calc(100vw - 24px);flex-wrap:nowrap;overflow:visible;gap:6px;padding:6px}
+.modebtn{
+  width:46px;height:46px;flex:none;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  color:var(--dim);background:transparent;border:1px solid transparent;transition:.25s var(--ease);
+}
+.modebtn svg{width:18px;height:18px}
+.modebtn em{font:500 7.5px 'Space Grotesk';letter-spacing:.10em;font-style:normal;line-height:1;margin-top:3px;opacity:.72}
+.modebtn:hover{color:var(--ink);background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.10)}
+.modebtn.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);border-color:color-mix(in srgb,var(--ac) 36%,transparent)}
+.modebtn:active{transform:scale(.94)}
+.lib-tag{
+  display:inline-block;margin-left:7px;padding:1px 6px;border-radius:999px;vertical-align:2px;
+  font:500 8px 'Space Grotesk';letter-spacing:.08em;color:var(--ac);
+  border:1px solid color-mix(in srgb,var(--ac) 34%,transparent);
+  background:color-mix(in srgb,var(--ac) 8%,transparent);
+}
+#btnPlay{width:46px;height:46px}
+#btnPlay.on{color:#211a0f}
+@media (max-width:560px){
+  #bar{gap:4px;padding:5px}
+  .modebtn,#btnPlay{width:42px;height:42px}
+}
+
+/* ————— 星核中枢面板 ————— */
+#coreVeil{
+  position:fixed;inset:0;z-index:205;background:rgba(3,6,10,.48);
+  opacity:0;pointer-events:none;transition:opacity .36s var(--ease);
+}
+#coreVeil.on{opacity:1;pointer-events:auto}
+#corePanel{
+  position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,18px) scale(.985);
+  z-index:210;width:min(480px,calc(100vw - 24px));max-height:min(82dvh,720px);overflow:auto;
+  padding:24px;border-radius:26px;
+  background:
+    radial-gradient(100% 70% at 18% -8%,rgba(245,179,82,.17),transparent 55%),
+    linear-gradient(160deg,rgba(19,27,38,.96),rgba(7,11,17,.96));
+  border:1px solid rgba(245,179,82,.26);
+  box-shadow:0 32px 90px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.14);
+  opacity:0;pointer-events:none;transition:opacity .34s var(--ease),transform .42s var(--ease-out);
+  scrollbar-width:thin;
+}
+#corePanel.on{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
+#corePanel .cp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+#corePanel .cp-head h2{font-family:'Noto Serif SC',serif;font-weight:500;font-size:20px;letter-spacing:.14em;margin:4px 0 5px}
+#corePanel .cp-head p{font-size:10.5px;line-height:1.8;color:var(--dim);max-width:30em}
+#corePanel .drawer-close{margin-top:2px}
+#corePanel .cp-tabs{display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.075);margin-bottom:14px}
+#corePanel .cp-tab{flex:1;height:34px;border-radius:9px;font-size:10.5px;letter-spacing:.14em;color:var(--dim);transition:.25s}
+#corePanel .cp-tab:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+#corePanel .cp-tab.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent)}
+#corePanel .cp-pane{display:block}
+#corePanel .cp-pane[hidden]{display:none}
+#corePanel .cp-page{
+  display:flex;align-items:center;gap:13px;padding:12px;border-radius:14px;margin-bottom:7px;
+  border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.032);transition:.25s var(--ease);
+  color:inherit;text-decoration:none;
+}
+#corePanel .cp-page:hover{background:rgba(255,255,255,.075);border-color:rgba(var(--ac-rgb),.34);transform:translateX(2px)}
+#corePanel .cp-page.current{border-color:rgba(var(--ac-rgb),.34);background:rgba(var(--ac-rgb),.09)}
+#corePanel .cp-page-orb{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+#corePanel .cp-page-orb.gold{background:radial-gradient(circle at 35% 30%,#fff7df,#e4ad5e 48%,#9a5f2c)}
+#corePanel .cp-page-orb.ice{background:radial-gradient(circle at 35% 30%,#f7fdff,#9bd7ee 48%,#3e7f98)}
+#corePanel .cp-page-orb.rose{background:radial-gradient(circle at 35% 30%,#ffe8e4,#e89186 48%,#8d4446)}
+#corePanel .cp-page-meta{flex:1;min-width:0;line-height:1.35}
+#corePanel .cp-page-meta b{display:block;font-family:'Noto Serif SC',serif;font-size:13.5px;font-weight:500;letter-spacing:.1em}
+#corePanel .cp-page-meta em{display:block;font-style:normal;font-size:10px;color:var(--faint);letter-spacing:.05em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#corePanel .cp-page > svg{width:15px;height:15px;color:var(--faint);flex:none}
+#corePanel .cp-page-state{font-size:9px;letter-spacing:.12em;color:var(--ac);border:1px solid rgba(var(--ac-rgb),.32);border-radius:999px;padding:3px 8px;flex:none}
+#corePanel .cp-note{margin:12px 2px 0;font-size:10px;line-height:1.75;color:var(--faint)}
+#corePanel .cp-section-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:16px 0 10px}
+#corePanel .cp-section-title:first-child{margin-top:2px}
+#corePanel .cp-section-title span{font:500 10px 'Space Grotesk';letter-spacing:.2em;color:var(--dim);text-transform:uppercase}
+#corePanel .cp-section-title em{font-style:normal;font-size:9px;color:var(--faint);letter-spacing:.04em}
+#corePanel .ctl{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+#corePanel .ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:10px;letter-spacing:.16em;color:var(--dim)}
+#corePanel .ctl output{font-size:10px;color:var(--ac)}
+#corePanel .ctl input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:20px;background:transparent;cursor:pointer;--p:50%;margin:0;
+}
+#corePanel .ctl input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:99px;background:linear-gradient(90deg,var(--ac) var(--p),rgba(255,255,255,.12) var(--p))}
+#corePanel .ctl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;margin-top:-4.5px;box-shadow:0 0 10px rgba(var(--ac-rgb),.7)}
+#corePanel .seg{margin-bottom:4px}
+#corePanel .cp-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;align-items:center}
+#corePanel .btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:36px;padding:0 14px;border-radius:999px;cursor:pointer;
+  appearance:none;-webkit-appearance:none;
+  font-size:10.5px;letter-spacing:.1em;color:var(--ink);
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+  transition:background .25s,border-color .25s,color .25s,transform .2s;
+}
+#corePanel .btn:hover{background:rgba(255,255,255,.1);border-color:rgba(var(--ac-rgb),.4);transform:translateY(-1px)}
+#corePanel .btn:active{transform:scale(.97)}
+#corePanel .btn--ghost{background:rgba(255,255,255,.04)}
+#corePanel .btn--sm{min-height:32px;padding:0 12px;font-size:10px}
+#corePanel .cp-actions .btn--sm{background:rgba(255,255,255,.035)}
+#corePanel #btnRes{
+  flex:none;display:flex;align-items:center;gap:9px;padding:10px 15px;border-radius:999px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 24%,transparent),color-mix(in srgb,var(--ac2) 12%,transparent));
+  border:1px solid var(--ac);color:#fdf6e8;font-size:11px;letter-spacing:.12em;
+}
+#corePanel #btnRes .orb{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,var(--ac) 65%);box-shadow:0 0 10px var(--ac)}
+#corePanel #btnRes.firing::after{content:'';position:absolute;inset:-1px;border-radius:inherit;border:1px solid var(--ac);animation:ping .9s ease-out forwards;pointer-events:none}
+#corePanel .cp-theme-row{display:flex;gap:8px;flex-wrap:wrap}
+#corePanel .cp-theme-row .btn{flex:1}
+#corePanel .cp-theme-row .btn.on{color:var(--ac);border-color:rgba(var(--ac-rgb),.42)}
+@media (max-width:560px){
+  #corePanel{padding:20px 16px;border-radius:22px;bottom:calc(10px + env(safe-area-inset-bottom));max-height:86dvh}
+  #corePanel .cp-head h2{font-size:18px}
+  #corePanel .cp-head p{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important}
+}
+</style>
+<style>
+/* ============================================================
+   声迹 · 二次开发层
+   ① QQ 音乐中枢 / 情绪光谱 / 切歌动画
+   ② WebGL + backdrop-filter 黑色方块修复
+   ③ 移动端抽屉 / 控制坞 / 性能
+   ============================================================ */
+:root{--ease-ios:cubic-bezier(.22,.8,.24,1)}
+#stage{isolation:isolate;contain:layout paint style}
+#stage canvas{display:block;background:#04060c;touch-action:none}
+
+/* —— 合成安全：固定玻璃层不做实时背景模糊 ——
+   经过截图与现场反馈，WebGL 全屏画布上叠加 backdrop-filter 时，
+   Chromium 在窗口合成/尺寸变化阶段会偶发矩形黑块。这里保留原有
+   尺寸、圆角、边框与底色，只关闭固定层的 backdrop-filter，改为
+   更稳定的半透明底色方案；动态模糊仍由 WebGL Bloom 完成。 */
+.tool,#bar,.np,.drawer-panel,#drawerVeil{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+.tool,#bar,.np,.drawer-panel{
+  transform:translateZ(0);isolation:isolate;backface-visibility:hidden
+}
+.tool{background-color:rgba(9,13,22,.8)}
+#bar{background-color:rgba(8,12,18,.9);overflow:visible;flex-wrap:wrap;justify-content:center;row-gap:10px}
+.np{background-color:rgba(8,12,18,.9)}
+.drawer-panel{background-color:rgba(7,11,16,.94)}
+#cursor{mix-blend-mode:normal;background:radial-gradient(circle,rgba(255,255,255,.09),transparent 64%)}
+
+/* —— 可读性柔光底：不改变星核构图，只在文字与控件下方压一层空气 —— */
+#masthead::before{
+  content:"";position:absolute;inset:-46px -90px -34px -54px;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 22% 38%,rgba(3,5,10,.82),rgba(3,5,10,.38) 48%,transparent 74%);
+}
+#masthead .overline,#masthead .sub,#stats{text-shadow:0 2px 14px rgba(0,0,0,.9),0 0 22px rgba(0,0,0,.65)}
+#stats{color:rgba(205,218,238,.66)}
+
+/* —— 底部 · 歌词行 —— */
+#lyric{
+  align-self:center;display:inline-block;padding:6px 18px;border-radius:999px;
+  font-family:'Noto Serif SC',serif;font-size:11px;letter-spacing:.16em;line-height:1.55;
+  color:rgba(234,230,219,.62);min-height:18px;text-align:center;
+  background:rgba(4,7,12,.46);border:1px solid rgba(255,255,255,.06);
+  box-shadow:0 8px 26px rgba(0,0,0,.32);
+  text-shadow:0 2px 18px rgba(0,0,0,.85);transition:color 1s,border-color 1s;
+  max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#lyric span{display:inline-block;transition:opacity .45s var(--ease-ios),transform .45s var(--ease-ios)}
+#lyric span.changing{opacity:0;transform:translateY(5px)}
+#lyric b{font-weight:400;color:rgba(234,230,219,.72)}
+
+/* —— 正在播放 · 液态玻璃条 —— */
+#np{
+  pointer-events:auto;position:relative;display:flex;align-items:center;gap:12px;
+  width:min(100%,620px);padding:9px 10px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(165deg,rgba(15,21,34,.76),rgba(6,9,16,.6));
+  border:1px solid color-mix(in srgb,var(--ac) 24%,rgba(255,255,255,.08));
+  box-shadow:0 16px 44px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,255,255,.1);
+  -webkit-backdrop-filter:blur(22px) saturate(1.42);backdrop-filter:blur(22px) saturate(1.42);
+  transition:border-color 1.2s,box-shadow .5s,transform .5s var(--ease-ios);
+}
+#np.switching{box-shadow:0 16px 54px color-mix(in srgb,var(--ac) 20%,transparent),inset 0 1px 0 rgba(255,255,255,.12)}
+.np-cover{
+  width:46px;height:46px;border-radius:10px;flex:none;padding:0;overflow:hidden;
+  border:1px solid rgba(255,255,255,.16);background:#0a0e15;cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,0,0,.45);transition:transform .3s
+}
+.np-cover:hover{transform:translateY(-1px)}
+.np-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.np-cover.flip{animation:coverFlip .82s var(--ease-ios)}
+@keyframes coverFlip{
+  0%{transform:rotateY(0) scale(1);filter:brightness(.75)}
+  45%{transform:rotateY(88deg) scale(.93);filter:brightness(.45)}
+  55%{transform:rotateY(-88deg) scale(.93);opacity:.65}
+  100%{transform:rotateY(0) scale(1);opacity:1;filter:none}
+}
+.np-meta{flex:1;min-width:0;line-height:1.25}
+.np-line1{display:flex;align-items:center;gap:7px;min-width:0}
+.np-line1 .np-title{font-size:13.5px;letter-spacing:.05em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color 1s}
+.np-line1 .np-mood{
+  flex:none;font-style:normal;font-size:8.5px;letter-spacing:.14em;color:var(--ac);
+  border:1px solid color-mix(in srgb,var(--ac) 32%,transparent);background:color-mix(in srgb,var(--ac) 9%,transparent);
+  border-radius:5px;padding:2px 6px;transition:color 1s,border-color 1s,background 1s
+}
+.np-line2{display:flex;align-items:center;gap:6px;font-size:9.5px;letter-spacing:.1em;color:var(--dim);margin-top:3px;min-width:0}
+.np-line2 #npArtist,.np-line2 #npAlbum{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-line2 .np-sep{width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.28);flex:none}
+.np-actions{display:flex;align-items:center;gap:2px;flex:none}
+.np-btn{
+  width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:rgba(234,230,219,.6);
+  background:none;border:0;cursor:pointer;transition:color .25s,background .25s,transform .18s
+}
+.np-btn svg{width:14px;height:14px}
+.np-btn:hover{color:var(--ac);background:rgba(255,255,255,.06)}
+.np-btn:active{transform:scale(.9)}
+.np-btn.on{color:var(--ac)}
+.np-play{
+  width:36px;height:36px;border-radius:50%;color:#0e0b05;
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ac) 78%,#fff),var(--ac));
+  border:1px solid color-mix(in srgb,var(--ac) 65%,#fff);
+  box-shadow:0 0 20px color-mix(in srgb,var(--ac) 45%,transparent)
+}
+.np-play svg{width:15px;height:15px}
+.np-play:hover{color:#0e0b05;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ac) 70%,#fff),var(--ac))}
+.np-prog{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.06)}
+.np-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));box-shadow:0 0 9px color-mix(in srgb,var(--ac) 60%,transparent);transition:width .35s linear}
+.np-eq{flex:none;margin-left:auto}
+.eq{display:flex;align-items:flex-end;gap:2px;height:16px;flex:none}
+.eq i{display:block;width:2px;height:28%;border-radius:2px;background:linear-gradient(180deg,var(--ac2),var(--ac));opacity:.55;transform-origin:bottom;transition:height .16s linear}
+.eq.playing i{opacity:.95;animation:npEqPulse .82s ease-in-out infinite alternate}
+.eq.playing i:nth-child(2){animation-delay:.16s}
+.eq.playing i:nth-child(3){animation-delay:.31s}
+.eq.playing i:nth-child(4){animation-delay:.1s}
+.eq.playing i:nth-child(5){animation-delay:.39s}
+@keyframes npEqPulse{from{transform:scaleY(.4)}to{transform:scaleY(1.15)}}
+
+/* —— 切歌光扫 —— */
+#sweep{
+  position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;
+  background:
+    radial-gradient(58% 58% at 50% 56%,color-mix(in srgb,var(--ac) 24%,transparent) 0%,transparent 66%),
+    radial-gradient(42% 42% at 50% 56%,color-mix(in srgb,var(--ac2) 10%,transparent) 0%,transparent 70%);
+}
+#sweep.on{animation:auraSweep 1.05s var(--ease-ios) both}
+@keyframes auraSweep{
+  0%{opacity:0;transform:scale(.94)}
+  26%{opacity:.85}
+  100%{opacity:0;transform:scale(1.08)}
+}
+
+/* —— 曲库抽屉 —— */
+#drawerVeil{
+  position:fixed;inset:0;z-index:29;background:rgba(3,6,9,.5);
+  opacity:0;pointer-events:none;transition:opacity .4s;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)
+}
+body.drawer-open #drawerVeil{opacity:1;pointer-events:auto}
+#drawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(420px,92vw);
+  transform:translateX(104%);transition:transform .52s var(--ease-ios);
+  display:flex;pointer-events:none;
+}
+body.drawer-open #drawer{transform:none;pointer-events:auto}
+.drawer-panel{
+  width:100%;height:100%;display:flex;flex-direction:column;border-radius:22px 0 0 22px;
+  border-right:0;padding:calc(18px + var(--safe-top,env(safe-area-inset-top,0px))) 18px calc(16px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--ac) 12%,transparent),transparent 55%),
+    linear-gradient(180deg,rgba(11,16,22,.96),rgba(6,9,13,.94));
+  box-shadow:-30px 0 70px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3);
+  transition:border-color 1.2s
+}
+.drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:2px 2px 12px}
+.drawer-head .dh-overline{font-size:8.5px;letter-spacing:.3em;color:var(--dim);text-transform:uppercase}
+.drawer-head h2{font-family:'Noto Serif SC',serif;font-weight:500;font-size:21px;letter-spacing:.14em;margin-top:7px}
+.drawer-head .dh-sub{font-size:9.5px;color:var(--faint);letter-spacing:.12em;margin-top:6px;display:flex;align-items:center;gap:6px}
+.drawer-head .dh-sub .dot{width:4px;height:4px;border-radius:50%;background:var(--ac);box-shadow:0 0 8px var(--ac)}
+.drawer-close{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);flex:none;transition:.25s}
+.drawer-close:hover{color:var(--ink);border-color:rgba(255,255,255,.2)}
+.drawer-close svg{width:15px;height:15px}
+.drawer-tabs{display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);margin-bottom:10px}
+.drawer-tab{flex:1;height:32px;border-radius:9px;font-size:10.5px;letter-spacing:.14em;color:var(--dim);transition:.28s;border:0;background:transparent;font-family:inherit;cursor:pointer;appearance:none;-webkit-appearance:none}
+.drawer-tab:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.drawer-tab.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.drawer-search{display:flex;align-items:center;gap:8px;padding:0 12px;height:36px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);margin-bottom:8px}
+.drawer-search svg{width:14px;height:14px;color:var(--faint);flex:none}
+.drawer-search input{flex:1;background:none;border:0;outline:none;font-size:11px;letter-spacing:.03em;min-width:0}
+.drawer-search input::placeholder{color:rgba(234,230,219,.28)}
+#drawerList{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 0 18px;scrollbar-width:thin}
+#drawerList::-webkit-scrollbar{width:4px}
+#drawerList::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:4px}
+.lib-section{margin-top:14px}
+.lib-section:first-child{margin-top:4px}
+.lib-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 7px}
+.lib-head .lh-name{font-size:9.5px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase}
+.lib-head .lh-count{font-size:8.5px;letter-spacing:.1em;color:var(--faint)}
+.search-cloud-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin:16px 4px 7px;padding-top:13px;border-top:1px solid rgba(255,255,255,.06);
+}
+.search-cloud-head span{font-size:9.5px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase}
+.search-cloud-head em{font-style:normal;font-size:8.5px;letter-spacing:.1em;color:var(--faint)}
+.lib-row{
+  display:flex;align-items:center;gap:10px;padding:8px;border-radius:11px;cursor:pointer;
+  transition:background .25s,transform .2s;min-width:0
+}
+.lib-row:hover{background:rgba(255,255,255,.055)}
+.lib-row:active{transform:scale(.985)}
+.lib-row.current{background:color-mix(in srgb,var(--ac) 9%,transparent);box-shadow:inset 2px 0 0 var(--ac)}
+.lib-cover{width:38px;height:38px;border-radius:9px;background-size:cover;background-position:center;flex:none;border:1px solid rgba(255,255,255,.1);display:block;object-fit:cover}
+.lib-meta{flex:1;min-width:0}
+.lib-title{font-size:11.5px;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-sub{font-size:9px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-play{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--ac);background:rgba(255,255,255,.1);border:1px solid color-mix(in srgb,var(--ac) 22%,transparent);flex:none}
+.lib-play svg{width:11px;height:11px}
+.lib-empty{padding:30px 12px;text-align:center;font-size:10.5px;color:var(--faint);line-height:2}
+.lib-pl{display:flex;align-items:center;gap:10px;padding:9px;border-radius:12px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);margin-bottom:8px;cursor:pointer;transition:.25s}
+.lib-pl:hover{border-color:color-mix(in srgb,var(--ac) 28%,transparent);background:rgba(255,255,255,.06)}
+.lib-pl .lp-cover{width:52px;height:52px;border-radius:10px;background-size:cover;background-position:center;flex:none;display:block;object-fit:cover}
+.lib-pl .lp-meta{flex:1;min-width:0}
+.lib-pl .lp-name{font-family:'Noto Serif SC',serif;font-size:12.5px;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-pl .lp-desc{font-size:9px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib-pl .lp-count{font-size:8px;color:var(--faint);letter-spacing:.1em;margin-top:3px}
+.lib-pl .lp-play{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--ac);border:1px solid color-mix(in srgb,var(--ac) 22%,transparent);flex:none}
+.lib-pl .lp-play svg{width:12px;height:12px}
+.drawer-foot{padding-top:12px;border-top:1px solid rgba(255,255,255,.07);display:flex;gap:8px}
+.drawer-foot a{
+  flex:1;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:10px;letter-spacing:.12em;color:var(--dim);border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);transition:.25s
+}
+.drawer-foot a:hover{color:var(--ac);border-color:color-mix(in srgb,var(--ac) 30%,transparent)}
+.drawer-foot a.primary{color:#0e0b05;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 70%,#fff));border-color:rgba(255,255,255,.35);font-weight:600}
+.drawer-foot a svg{width:13px;height:13px}
+
+/* —— 账号 / 工具 —— */
+.tool img{width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.22);display:block}
+#btnAccount .acct-dot{position:absolute;right:6px;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--ac);box-shadow:0 0 8px var(--ac);display:none}
+#btnAccount.logged .acct-dot{display:block}
+#btnAccount{position:relative;text-decoration:none}
+#btnTune{display:none}
+.btn-res-text{display:inline}
+
+/* —— Toast / 页面转场（复用 aura-ui 的结构） —— */
+.toast-stack{position:fixed;left:50%;top:calc(18px + var(--safe-top,env(safe-area-inset-top,0px)) + var(--adc-h, 0px));transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:8px;width:min(420px,calc(100% - 32px));pointer-events:none}
+.toast{
+  display:flex;align-items:center;gap:10px;padding:11px 15px;border-radius:13px;
+  font-size:11.5px;letter-spacing:.05em;color:var(--ink);
+  background:linear-gradient(145deg,rgba(20,28,34,.94),rgba(10,15,19,.9));
+  border:1px solid color-mix(in srgb,var(--ac) 28%,transparent);
+  box-shadow:0 14px 34px rgba(0,0,0,.5);transform:translateY(-8px);opacity:0;
+  animation:toastIn .45s var(--ease-ios) forwards;
+}
+.toast.out{animation:toastOut .35s ease forwards}
+.toast .dot{width:6px;height:6px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac);flex:none}
+@keyframes toastIn{to{transform:none;opacity:1}}
+@keyframes toastOut{to{transform:translateY(-8px);opacity:0}}
+.page-leave{position:fixed;inset:0;z-index:250;background:#070b0e;pointer-events:none;opacity:0;transition:opacity .4s ease}
+.page-leave.on{opacity:1}
+
+/* —— 移动端 —— */
+@media (max-width:880px){
+  .np-eq{display:none}
+  #np{width:100%}
+}
+@media (max-width:760px){
+  .tool--desk{display:none!important}
+  #btnTune{display:grid}
+  #lyric{font-size:10px;letter-spacing:.1em}
+  #np{padding:7px 8px;gap:9px;border-radius:14px}
+  .np-cover{width:40px;height:40px;border-radius:9px}
+  .np-title{font-size:12px}
+  .np-mood{font-size:8px;padding:1px 5px}
+  .np-line2{font-size:8.5px}
+  .np-btn{width:28px;height:28px}
+  .np-play{width:34px;height:34px}
+  #npFav,#npOpen{display:none}
+  #bar{padding:9px 11px;gap:9px;row-gap:9px}
+  #bar .ctl,#bar .seg{display:none}
+  #bar.tuned .ctl{display:flex;flex:1 1 42%}
+  #bar.tuned .seg{display:flex;width:100%;justify-content:center;order:9}
+  #bar.tuned .vsep{display:none}
+  #btnRes{padding:9px 13px;gap:8px;font-size:11.5px;letter-spacing:.18em}
+  #btnRes .btn-res-text{display:none}
+  #hint{font-size:8.5px;letter-spacing:.12em}
+  #dock{width:calc(100vw - 20px);gap:8px}
+  #drawer{width:100%}
+  .drawer-panel{border-radius:0;border-left:0}
+  .drawer-panel{padding-left:16px;padding-right:16px}
+  .toast-stack{top:calc(10px + var(--safe-top,env(safe-area-inset-top,0px)) + var(--adc-h, 0px))}
+}
+@media (max-width:560px){
+  #tools{gap:5px}
+  .tool{width:34px;height:34px;border-radius:10px}
+  .tool img{width:24px;height:24px}
+  #masthead{left:14px;max-width:52vw}
+  #masthead h1{font-size:25px;letter-spacing:.24em}
+  #masthead .sub{font-size:10px;letter-spacing:.16em}
+  #masthead .sub-en{display:none}
+  #hint{display:none}
+  #np .np-mood{display:none}
+  .np-line2{display:none}
+  #np{min-height:56px}
+  #bar .iconbtn{width:36px;height:36px}
+  #btnRes{padding:8px 11px}
+}
+@media (max-height:520px){
+  #lyric{display:none}
+  #np{display:none}
+  #hint{display:none}
+}
+@media (max-width:760px){
+  body.immersive .toast-stack{top:calc(168px + var(--safe-top,env(safe-area-inset-top,0px)) + var(--adc-h, 0px));bottom:auto}
+}
+/* WebView 上固定层的 backdrop-filter 会和全屏 WebGL 反复争抢合成器，
+   是星核滑动/切歌时掉帧的主要来源之一。移动端改成实色玻璃，保留层次但
+   不再实时采样画布；同时关掉几个非必要的全屏/翻面动画。 */
+@media (max-width:820px){
+  #bar,#np,.tool,#masthead .switch-lq,.drawer-panel,#drawerVeil{
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  #bar{background:rgba(8,12,19,.82)}
+  #np{background:rgba(9,13,20,.86)}
+  .tool{background:rgba(9,13,20,.86)}
+  #masthead .switch-lq{background:rgba(9,13,20,.82)}
+  .drawer-panel{background:linear-gradient(180deg,rgba(11,16,22,.98),rgba(6,9,13,.98))}
+  #drawerVeil{background:rgba(3,6,9,.66)}
+  #sweep,#cursor{display:none!important}
+  .np-cover.flip{animation:none}
+  .eq.playing i{animation:none}
+}
+</style>
+<link rel="preload" as="image" href="assets/img/player-bg-dark-2026.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/img/player-bg-light-2026.webp">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261205v2">
+</head>
+<body data-root="" data-mini="false">
+
+<div id="stage" aria-label="AUREOLE 星核圣殿 实时三维艺术"></div>
+<div id="cursor"></div>
+<div id="flash"></div>
+
+<header id="masthead">
+  <div class="overline">Realtime Digital Relic · 实时三维数字艺术</div>
+  <h1>AUREOLE</h1>
+  <div class="sub"><b>星核圣殿</b><span class="sub-en"> · SANCTUM OF THE STAR-CORE</span></div>
+  <div class="rule"></div>
+  <div id="stats">WEBGL2 · — FPS</div>
+  <div id="coreCapsule" class="core-capsule" role="group" aria-label="声迹中枢">
+    <button class="cc-key cc-orb" id="ccPages" type="button" title="星核页面与声景参数" aria-label="打开星核中枢">
+      <span class="orb"></span>
+    </button>
+    <button class="cc-key" id="ccPlay" type="button" title="播放 / 暂停" aria-label="播放 / 暂停" aria-pressed="false">
+      <svg id="ccPause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 6v12M15 6v12"/></svg>
+      <svg id="ccPlayIco" class="hidden" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5l11 6.5-11 6.5v-13z"/></svg>
+    </button>
+    <button class="cc-key" id="ccTune" type="button" title="调节星核" aria-label="调节星核">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8h9M19 8h1M4 16h3M13 16h7"/><circle cx="15.5" cy="8" r="2.2"/><circle cx="9.5" cy="16" r="2.2"/></svg>
+    </button>
+    <em class="cc-caption">声迹中枢</em>
+  </div>
+</header>
+
+<nav id="tools" aria-label="工具">
+  <a class="tool" id="btnAccount" href="pages/login.html" title="登录声迹" aria-label="账号">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8.3" r="3.5"/><path d="M4.8 20c.5-3.7 3.2-5.8 7.2-5.8s6.7 2.1 7.2 5.8"/></svg>
+    <span class="acct-dot"></span>
+  </a>
+  <button class="tool" id="btnLibrary" type="button" title="声迹曲库(L)" aria-label="打开曲库">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.6" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.6" cy="17.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <button class="tool on" id="btnSound" type="button" title="声景:开启(M)— 首次交互后发声" aria-label="声景开关">
+    <svg id="icSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    <svg id="icSoundOff" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+  </button>
+  <button class="tool tool--desk on" id="btnDrift" type="button" title="自动漂移(D)" aria-label="自动漂移">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-18 12 12)"/><circle cx="12" cy="12" r="2.4"/><circle cx="20" cy="8.6" r="1" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <button class="tool tool--desk" id="btnQuality" type="button" title="画质:自适应分辨率">AUTO</button>
+  <button class="tool tool--desk" id="btnReset" type="button" title="重置视角(0)" aria-label="重置视角">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <button class="tool tool--desk" id="btnShot" type="button" title="保存此刻(S)" aria-label="保存快照">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4V8z"/><circle cx="12" cy="13" r="3.4"/></svg>
+  </button>
+</nav>
+
+<div id="dock">
+  <div id="hint">拖动环视 · 滚轮推近 · 拂动星尘 · 双击释放共振 · 切歌自动换色</div>
+  <div id="lyric" aria-live="polite"><span>让星核替你把心事，慢慢播放</span></div>
+  <div id="np" class="np" aria-label="正在播放">
+    <button class="np-cover" id="npCover" type="button" title="打开播放页" aria-label="打开播放页">
+      <img id="npCoverImg" alt="专辑封面" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='80' height='80' fill='%230a0e15'/%3E%3C/svg%3E">
+    </button>
+    <div class="np-meta">
+      <div class="np-line1"><span class="np-title" id="npTitle">We Never</span><em class="np-mood" id="npMood">电子</em></div>
+      <div class="np-line2"><span id="npArtist">SugarPro</span><span class="np-sep"></span><span id="npAlbum">We Never</span></div>
+    </div>
+    <div class="eq np-eq" id="npEq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="np-actions">
+      <button class="np-btn" id="npFav" type="button" title="收藏" aria-label="收藏">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.2-4.4-7.2-9.5A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.2 3.1C19.2 15.6 12 20 12 20z"/></svg>
+      </button>
+      <button class="np-btn" id="npPrev" type="button" title="上一首(B)" aria-label="上一首">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5.5v13"/><path d="M18 6.2L9 12l9 5.8V6.2z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="np-btn np-play" id="npPlay" type="button" title="播放 / 暂停(空格)" aria-label="播放">
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5l11 6.5-11 6.5v-13z"/></svg>
+      </button>
+      <button class="np-btn" id="npNext" type="button" title="下一首(N)" aria-label="下一首">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5.5v13"/><path d="M6 6.2L15 12 6 17.8V6.2z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="np-btn" id="npOpen" type="button" title="打开全屏播放页" aria-label="打开播放页">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5H4.5V9M15 4.5h4.5V9M15 19.5h4.5V15M9 19.5H4.5V15"/></svg>
+      </button>
+    </div>
+    <div class="np-prog"><i id="npBar"></i></div>
+  </div>
+  <div id="bar" role="group" aria-label="播放主控台">
+    <button class="modebtn" id="btnRepeat" type="button" title="播放模式：列表循环" aria-label="切换播放模式">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a5 5 0 0 1 5-5h10"/><path d="M16 1.8L19.5 4 16 6.2"/><path d="M20 15a5 5 0 0 1-5 5H5"/><path d="M8 17.8L4.5 20 8 22.2"/></svg>
+      <em id="repeatBadge">列表</em>
+    </button>
+    <button class="iconbtn" id="btnPlay" type="button" title="暂停(空格)" aria-label="暂停 / 播放" aria-pressed="false">
+      <svg id="icPause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>
+      <svg id="icPlay" class="hidden" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5l11 6.5-11 6.5v-13z"/></svg>
+    </button>
+    <button class="modebtn" id="btnShuffle" type="button" title="随机播放" aria-label="随机播放" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h3.2c4.2 0 5.4 11 9.6 11H20"/><path d="M17 14.5L20 17.5 17 20.5"/><path d="M4 17.5h3.2c1.6 0 2.8-1.7 3.9-4"/><path d="M14.4 9c1.2-.8 2.6-1.5 4.6-1.5H20"/><path d="M17 4.5L20 7.5 17 10.5"/></svg>
+      <em>随机</em>
+    </button>
+  </div>
+</div>
+
+<div id="coreVeil" class="core-veil"></div>
+<section id="corePanel" class="core-panel" aria-hidden="true" aria-label="声迹中枢">
+  <header class="cp-head">
+    <div>
+      <span class="dh-overline">AURA CORE · CONSOLE</span>
+      <h2>声迹中枢</h2>
+      <p>在星核与液态声场之间切换，调校属于你的能量与光谱。</p>
+    </div>
+    <button class="drawer-close" id="coreClose" type="button" aria-label="关闭中枢">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <div class="cp-tabs" role="tablist" aria-label="声迹中枢分类">
+    <button class="cp-tab on" data-core-tab="pages" type="button" role="tab">星核 · 页面</button>
+    <button class="cp-tab" data-core-tab="params" type="button" role="tab">声景 · 参数</button>
+  </div>
+  <div class="cp-pane" id="corePagesPane">
+    <a class="cp-page current" href="index.html" aria-current="page">
+      <span class="cp-page-orb gold"></span>
+      <span class="cp-page-meta"><b>星核圣殿</b><em>熔金星核 · 实时三维圣殿</em></span>
+      <span class="cp-page-state">当前</span>
+    </a>
+    <a class="cp-page" href="liquid.html">
+      <span class="cp-page-orb ice"></span>
+      <span class="cp-page-meta"><b>液态声场</b><em>声迹 · 液态玻璃声景首页</em></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 5.5L15.5 12 9 18.5"/></svg>
+    </a>
+    <a class="cp-page" href="pages/player.html">
+      <span class="cp-page-orb rose"></span>
+      <span class="cp-page-meta"><b>全屏播放器</b><em>万花筒唱片 · 歌词与队列</em></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 5.5L15.5 12 9 18.5"/></svg>
+    </a>
+    <div class="cp-note">切页会保留播放进度；星核与液态声场现在同文档切换，不再重建音频。</div>
+  </div>
+  <div class="cp-pane" id="coreParamsPane" hidden>
+    <div class="cp-section-title"><span>星核能量</span><em>影响星核呼吸与粒子亮度</em></div>
+    <div class="ctl">
+      <label for="energy">能量 <output id="energyVal">62%</output></label>
+      <input type="range" id="energy" min="0" max="100" value="62" style="--p:62%">
+    </div>
+    <div class="ctl">
+      <label for="density">星尘 <output id="densityVal">100%</output></label>
+      <input type="range" id="density" min="20" max="100" value="100" style="--p:100%">
+    </div>
+    <div class="cp-section-title"><span>光谱</span><em>下一首会自动匹配情绪</em></div>
+    <div class="seg" id="segSpectrum" role="group" aria-label="光谱">
+      <button type="button" data-spec="gold" class="on" style="--c:#f5b352" title="熔金光谱(1)"><i></i>熔金</button>
+      <button type="button" data-spec="ice" style="--c:#7cd6ff" title="冰蓝光谱(2)"><i></i>冰蓝</button>
+      <button type="button" data-spec="red" style="--c:#ff5d73" title="绯红光谱(3)"><i></i>绯红</button>
+    </div>
+    <div class="cp-actions">
+      <button id="btnRes" type="button" title="释放共振(R / 双击画面)"><span class="orb"></span><span class="btn-res-text">释放共振</span></button>
+      <button class="btn btn--ghost btn--sm" id="coreDrift" type="button">自动漂移</button>
+      <button class="btn btn--ghost btn--sm" id="coreQuality" type="button">画质 AUTO</button>
+      <button class="btn btn--ghost btn--sm" id="coreReset" type="button">重置视角</button>
+    </div>
+    <div class="cp-section-title"><span>外观与动效</span><em>只影响这台设备</em></div>
+    <div class="cp-theme-row">
+      <button class="btn btn--ghost btn--sm" id="coreTheme" type="button">切换浅色模式</button>
+      <button class="btn btn--ghost btn--sm" id="coreMotion" type="button">减少动效</button>
+    </div>
+  </div>
+</section>
+
+<div id="sweep" aria-hidden="true"></div>
+
+<div id="drawerVeil"></div>
+<aside id="drawer" aria-hidden="true" aria-label="声迹曲库">
+  <div class="drawer-panel glass">
+    <div class="drawer-head">
+      <div>
+        <div class="dh-overline">AuraMemo Library</div>
+        <h2>声迹曲库</h2>
+        <div class="dh-sub" id="drawerStatus"><span class="dot"></span>正在连接声源…</div>
+      </div>
+      <button class="drawer-close" id="drawerClose" type="button" aria-label="关闭曲库">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-tabs" role="tablist" aria-label="曲库分类">
+      <button class="drawer-tab on" data-tab="mood" type="button" role="tab">情绪</button>
+      <button class="drawer-tab" data-tab="playlist" type="button" role="tab">歌单</button>
+      <button class="drawer-tab" data-tab="fav" type="button" role="tab">收藏</button>
+      <button class="drawer-tab" data-tab="cloud" type="button" role="tab">云端</button>
+    </div>
+    <label class="drawer-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6L21 21"/></svg>
+      <input id="drawerSearch" type="search" placeholder="搜索曲名、艺人、歌单或情绪…" autocomplete="off" aria-label="搜索全库">
+    </label>
+    <div id="drawerList"></div>
+    <div class="drawer-foot">
+      <a id="drawerAccount" href="pages/login.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8.3" r="3.5"/><path d="M4.8 20c.5-3.7 3.2-5.8 7.2-5.8s6.7 2.1 7.2 5.8"/></svg>
+        登录 / 我的
+      </a>
+      <a class="primary" href="pages/discover.html">
+        进入发现页
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </div>
+</aside>
+
+<div id="veil">
+  <div class="vring"></div>
+  <h2>AUREOLE</h2>
+  <div id="veilStatus">正在点亮星核 …</div>
+  <button id="veilRetry" class="hidden" type="button">重新进入</button>
+</div>
+
+<noscript><div style="position:fixed;inset:0;background:#04060c;color:#eae6db;display:grid;place-items:center;z-index:200">本作品需要启用 JavaScript。</div></noscript>
+
+<script src="assets/js/aura-data.js?v=20261205v2"></script>
+<script src="assets/js/aura-store.js?v=20261205v2"></script>
+<script src="assets/js/aura-theme.js?v=20261205v2"></script>
+<script src="assets/js/aura-recs.js?v=20261205v2"></script>
+<script src="assets/js/aura-api.js?v=20261205v2"></script>
+<script src="assets/js/aura-audio.js?v=20261211v1"></script>
+<script src="assets/js/aura-cloud-recs.js?v=20261205v2"></script>
+<script src="assets/js/aura-ui.js?v=20261205v2"></script>
+<script src="assets/js/aura-qq-login.js?v=20261205v2"></script>
+<script src="assets/js/aura-router.js?v=20261205v2"></script>
+<script src="assets/js/aura-player.js?v=20261205v2"></script>
+
+<script type="module">
+/* ============================================================
+   AUREOLE · 星核圣殿
+   黑曜石星核 / 三道刻纹轨道 / 8 万粒子 / 多尺度 Bloom / ACES
+============================================================ */
+const $ = id => document.getElementById(id);
+const A = window.AURA;
+document.body.classList.add('immersive');
+/* 先恢复音频，再编译星核着色器：切回星核页时耳朵先听到，眼睛随后到位。 */
+try { A.player.init(); } catch (e) { console.warn('[AuraMemo] 星核音频预恢复失败', e); }
+const TAU = Math.PI * 2;
+const isCoarse = matchMedia('(pointer:coarse)').matches;
+const reduced  = matchMedia('(prefers-reduced-motion:reduce)').matches || !(A.store && A.store.motionOK());
+
+const state = {
+  playing:true, energy:.62, targetEnergy:.62, spectrum:'gold',
+  sound:false, drift:!reduced, quality:'auto', density:1
+};
+
+/* ————— 确定性随机( seeded )————— */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rng = mulberry32(0xC0FFEE ^ 20261112);
+const gauss = () => { let u=0,v=0; while(u===0)u=rng(); while(v===0)v=rng(); return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v); };
+
+/* ————— 声景引擎(全部程序化合成,与画面事件一一对应)————— */
+const audio = {
+  ctx:null, master:null, noiseBuf:null, enabled:false,
+  ramp(p,v,d){ const t=this.ctx.currentTime; p.cancelScheduledValues(t); p.setValueAtTime(p.value,t); p.linearRampToValueAtTime(v,t+d); },
+  duck(){ if(this.musicActive) return .012; return state.playing ? .16 : .055; },
+  unlock(){
+    if(this.ctx || !this.enabled) return;
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    const c = this.ctx = new AC();
+    this.master = c.createGain(); this.master.gain.value = 0;
+    const comp = c.createDynamicsCompressor();
+    this.master.connect(comp); comp.connect(c.destination);
+    this.build(c);
+    this.ramp(this.master.gain, this.duck(), 2.5);
+  },
+  build(c){
+    const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=200; lp.Q.value=.7; lp.connect(this.master);
+    [[54,'sine',.5],[54.35,'sine',.42],[108,'triangle',.10],[162.2,'sine',.05]].forEach(([f,ty,g])=>{
+      const o=c.createOscillator(); o.type=ty; o.frequency.value=f;
+      const og=c.createGain(); og.gain.value=g; o.connect(og); og.connect(lp); o.start();
+    });
+    const lfo=c.createOscillator(); lfo.frequency.value=.05;
+    const lg=c.createGain(); lg.gain.value=70; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate), d=nb.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    this.noiseBuf=nb;
+    const ns=c.createBufferSource(); ns.buffer=nb; ns.loop=true;
+    const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=820; bp.Q.value=1.6;
+    const ng=c.createGain(); ng.gain.value=.014;
+    ns.connect(bp); bp.connect(ng); ng.connect(this.master); ns.start();
+    const l2=c.createOscillator(); l2.frequency.value=.073;
+    const g2=c.createGain(); g2.gain.value=330; l2.connect(g2); g2.connect(bp.frequency); l2.start();
+    [[220,.0045,.11],[331.6,.0035,.17],[440.8,.0028,.23]].forEach(([f,g,tf])=>{
+      const o=c.createOscillator(); o.frequency.value=f;
+      const og=c.createGain(); og.gain.value=g;
+      const tr=c.createOscillator(); tr.frequency.value=tf;
+      const tg=c.createGain(); tg.gain.value=g*.6;
+      tr.connect(tg); tg.connect(og.gain);
+      o.connect(og); og.connect(this.master); o.start(); tr.start();
+    });
+  },
+  setEnabled(on){
+    this.enabled=on;
+    if(on){ this.unlock(); if(this.ctx){ this.ctx.resume(); this.ramp(this.master.gain,this.duck(),.6); } }
+    else if(this.ctx){ this.ramp(this.master.gain,.0001,.4); }
+  },
+  setPlaying(){ if(this.ctx && this.enabled) this.ramp(this.master.gain,this.duck(),.8); },
+  resonance(){
+    if(!this.ctx || !this.enabled) return;
+    const c=this.ctx, t=c.currentTime;
+    const o=c.createOscillator(); o.type='sine';
+    o.frequency.setValueAtTime(96,t); o.frequency.exponentialRampToValueAtTime(30,t+1.3);
+    const og=c.createGain(); og.gain.setValueAtTime(.0001,t);
+    og.gain.exponentialRampToValueAtTime(.5,t+.03); og.gain.exponentialRampToValueAtTime(.0001,t+1.6);
+    o.connect(og); og.connect(this.master); o.start(t); o.stop(t+1.7);
+    const ns=c.createBufferSource(); ns.buffer=this.noiseBuf; ns.loop=true;
+    const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=1.2;
+    bp.frequency.setValueAtTime(240,t);
+    bp.frequency.exponentialRampToValueAtTime(2400,t+.25);
+    bp.frequency.exponentialRampToValueAtTime(120,t+1.5);
+    const ng=c.createGain(); ng.gain.setValueAtTime(.0001,t);
+    ng.gain.exponentialRampToValueAtTime(.24,t+.06); ng.gain.exponentialRampToValueAtTime(.0001,t+1.7);
+    ns.connect(bp); bp.connect(ng); ng.connect(this.master); ns.start(t); ns.stop(t+1.8);
+    const b=c.createOscillator(); b.type='sine'; b.frequency.value=587.33;
+    const bg=c.createGain(); bg.gain.setValueAtTime(.0001,t);
+    bg.gain.exponentialRampToValueAtTime(.05,t+.02); bg.gain.exponentialRampToValueAtTime(.0001,t+1.1);
+    b.connect(bg); bg.connect(this.master); b.start(t); b.stop(t+1.2);
+  },
+  chime(f){
+    if(!this.ctx || !this.enabled) return;
+    const c=this.ctx,t=c.currentTime;
+    const o=c.createOscillator(); o.type='sine'; o.frequency.value=f;
+    const g=c.createGain(); g.gain.setValueAtTime(.0001,t);
+    g.gain.exponentialRampToValueAtTime(.035,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.7);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t+.8);
+  }
+};
+document.addEventListener('pointerdown', ()=>audio.unlock(), {once:true});
+document.addEventListener('visibilitychange', ()=>{
+  if(!audio.ctx) return;
+  if(document.hidden) audio.ctx.suspend(); else if(audio.enabled) audio.ctx.resume();
+});
+
+/* ============================================================
+   GLSL — 共享噪声库(Ashima simplex / Hoskins hash / Voronoi)
+============================================================ */
+const LIB = /* glsl */`
+vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+float snoise(vec3 v){
+  const vec2 C=vec2(1.0/6.0,1.0/3.0);
+  const vec4 D=vec4(0.0,0.5,1.0,2.0);
+  vec3 i=floor(v+dot(v,C.yyy));
+  vec3 x0=v-i+dot(i,C.xxx);
+  vec3 g=step(x0.yzx,x0.xyz);
+  vec3 l=1.0-g;
+  vec3 i1=min(g.xyz,l.zxy);
+  vec3 i2=max(g.xyz,l.zxy);
+  vec3 x1=x0-i1+C.xxx;
+  vec3 x2=x0-i2+C.yyy;
+  vec3 x3=x0-D.yyy;
+  i=mod289(i);
+  vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));
+  float n_=0.142857142857;
+  vec3 ns=n_*D.wyz-D.xzx;
+  vec4 j=p-49.0*floor(p*ns.z*ns.z);
+  vec4 x_=floor(j*ns.z);
+  vec4 y_=floor(j-7.0*x_);
+  vec4 x=x_*ns.x+ns.yyyy;
+  vec4 y=y_*ns.x+ns.yyyy;
+  vec4 h=1.0-abs(x)-abs(y);
+  vec4 b0=vec4(x.xy,y.xy);
+  vec4 b1=vec4(x.zw,y.zw);
+  vec4 s0=floor(b0)*2.0+1.0;
+  vec4 s1=floor(b1)*2.0+1.0;
+  vec4 sh=-step(h,vec4(0.0));
+  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;
+  vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+  vec3 p0=vec3(a0.xy,h.x);
+  vec3 p1=vec3(a0.zw,h.y);
+  vec3 p2=vec3(a1.xy,h.z);
+  vec3 p3=vec3(a1.zw,h.w);
+  vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+  p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
+  vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0);
+  m=m*m;
+  return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+}
+vec3 hash33(vec3 p){
+  p=fract(p*vec3(0.1031,0.1030,0.0973));
+  p+=dot(p,p.yxz+33.33);
+  return fract((p.xxy+p.yxx)*p.zyx);
+}
+float hash12(vec2 p){
+  vec3 p3=fract(vec3(p.xyx)*0.1031);
+  p3+=dot(p3,p3.yzx+33.33);
+  return fract((p3.x+p3.y)*p3.z);
+}
+float fbm(vec3 p){
+  float f=0.0,a=0.5;
+  for(int i=0;i<5;i++){ f+=a*snoise(p); p=p*2.02+vec3(11.5,7.3,5.1); a*=0.5; }
+  return f;
+}
+float fbm3(vec3 p){
+  float f=0.0,a=0.5;
+  for(int i=0;i<3;i++){ f+=a*snoise(p); p=p*2.03+vec3(9.7,3.1,7.7); a*=0.5; }
+  return f;
+}
+float ridge(vec3 p){
+  float f=0.0,a=0.5;
+  for(int i=0;i<4;i++){ f+=a*(1.0-abs(snoise(p))); p=p*2.1+vec3(3.7,9.2,1.9); a*=0.5; }
+  return f;
+}
+vec2 voronoi(vec3 p, float t){
+  vec3 ip=floor(p), fp=fract(p);
+  float f1=8.0, f2=8.0;
+  for(int z=-1;z<=1;z++)
+  for(int y=-1;y<=1;y++)
+  for(int x=-1;x<=1;x++){
+    vec3 g=vec3(float(x),float(y),float(z));
+    vec3 o=hash33(ip+g);
+    o=0.5+0.5*sin(t+6.2831*o);
+    vec3 r=g+o-fp;
+    float d=dot(r,r);
+    if(d<f1){ f2=f1; f1=d; } else if(d<f2){ f2=d; }
+  }
+  return sqrt(vec2(f1,f2));
+}
+`;
+
+/* 程序化深空环境(供金属反射,金/青双色光带) */
+const ENV = /* glsl */`
+vec3 spaceEnv(vec3 d, float rough, vec3 keyC, vec3 fillC){
+  float r=clamp(rough,0.0,1.0);
+  vec3 col=vec3(0.012,0.02,0.038)*(1.0-0.5*r);
+  float b1=pow(max(dot(d,normalize(vec3(0.62,0.34,0.5))),0.0),mix(90.0,7.0,r));
+  float b2=pow(max(dot(d,normalize(vec3(-0.55,-0.08,-0.62))),0.0),mix(60.0,6.0,r));
+  float hor=pow(1.0-abs(d.y),mix(30.0,4.0,r));
+  col+=keyC*b1*2.4+fillC*b2*1.3;
+  col+=mix(keyC,fillC,0.5)*hor*0.22;
+  vec3 g=floor(d*140.0);
+  float s=step(0.9985,hash12(g.xy+g.z*7.7));
+  col+=vec3(0.8,0.9,1.0)*s*(1.0-r)*0.5;
+  return col;
+}
+`;
+
+/* ————— 粒子公共头: uniforms / 景深合成 ————— */
+const P_HEAD = /* glsl */`
+uniform float uTime,uEnergy,uPointer,uPixelScale,uFocus,uAperture,uBokeh,uMinPx,uAlpha,uSizeMul,uFog;
+uniform vec3 uRayO,uRayD,uKeyColor,uFillColor,uAccentA,uAccentB;
+uniform vec4 uWaves[5];
+attribute vec4 aSeed;
+varying vec3 vColor;
+varying float vAlpha,vSoft,vFlare;
+void finalize(vec3 wp, float sizeW, float alpha){
+  vec4 vp=viewMatrix*vec4(wp,1.0);
+  float vz=max(-vp.z,0.001);
+  float coc=clamp(abs(vz-uFocus)/vz*uAperture,0.0,1.0)*uBokeh;
+  float px=sizeW*uSizeMul*(1.0+coc*5.0)*uPixelScale/vz;
+  gl_PointSize=clamp(px,uMinPx,120.0);
+  vSoft=coc;
+  vAlpha=alpha/(1.0+coc*coc*20.0);
+  vAlpha*=smoothstep(1.2,3.6,vz);
+  vAlpha*=exp(-max(vz-38.0,0.0)*uFog);
+  gl_Position=projectionMatrix*vp;
+}
+`;
+
+/* 指针扰动(排斥+旋涡+增亮)与共振波(推移+点亮) */
+const DISTURB = /* glsl */`
+vec3 disturb(vec3 wp, inout float glow){
+  vec3 rel=wp-uRayO;
+  vec3 cp=uRayO+uRayD*max(dot(rel,uRayD),0.0);
+  vec3 away=wp-cp;
+  float pd=length(away);
+  float infl=exp(-pd*pd*0.2)*uPointer;
+  vec3 adir=away/max(pd,0.08);
+  wp+=adir*infl*1.25+normalize(cross(uRayD,adir)+vec3(0.0001))*infl*0.95;
+  glow+=infl*1.7;
+  for(int i=0;i<5;i++){
+    float age=uTime-uWaves[i].x;
+    if(uWaves[i].y>0.001 && age>0.0 && age<7.0){
+      float sp=max(uWaves[i].z,1.0);
+      float rad=age*sp;
+      float d=length(wp);
+      float band=exp(-pow((d-rad)/1.9,2.0));
+      float w=band*exp(-age*0.6)*uWaves[i].y;
+      wp+=(wp/max(d,0.1))*w*1.6;
+      glow+=w*2.6;
+    }
+  }
+  return wp;
+}
+`;
+
+const P_FRAG = /* glsl */`
+varying vec3 vColor;
+varying float vAlpha,vSoft,vFlare;
+void main(){
+  vec2 pc=gl_PointCoord*2.0-1.0;
+  float r=length(pc);
+  if(r>1.0) discard;
+  float core=exp(-r*r*mix(7.0,1.8,vSoft));
+  float halo=exp(-r*2.6)*(0.22+0.5*vSoft);
+  float a=(core+halo)*vAlpha*(1.0-smoothstep(0.8,1.0,r));
+  if(vFlare>0.5){
+    float fx=pow(max(0.0,1.0-abs(pc.x)*3.0),4.0);
+    float fy=pow(max(0.0,1.0-abs(pc.y)*3.0),4.0);
+    a+=(fx+fy)*exp(-r*1.5)*vAlpha*0.5;
+  }
+  gl_FragColor=vec4(vColor,a);
+}
+`;
+
+/* ————— 星核:黑曜石 + 熔金融隙 ————— */
+const CORE_V = /* glsl */`
+uniform float uTime,uEnergy,uRes;
+varying vec3 vN,vWp,vOp;
+varying float vDisp;
+` + LIB + /* glsl */`
+float dispf(vec3 p){
+  float f=fbm(p*0.8+vec3(0.0,uTime*0.02,0.0));
+  float rg=ridge(p*1.6+vec3(uTime*0.012,0.0,0.0));
+  return (f*0.2+(rg-0.5)*0.16)*(0.85+uEnergy*0.3);
+}
+void main(){
+  vec3 n=normalize(normal);
+  vec3 up=(abs(n.y)>0.94)?vec3(1.0,0.0,0.0):vec3(0.0,1.0,0.0);
+  vec3 t=normalize(cross(n,up));
+  vec3 b=normalize(cross(n,t));
+  float e=0.09;
+  float d0=dispf(position);
+  vec3 p0=position+n*d0;
+  vec3 pA=position+t*e; pA+=n*dispf(pA);
+  vec3 pB=position+b*e; pB+=n*dispf(pB);
+  vec3 nn=normalize(cross(pA-p0,pB-p0));
+  p0*=1.0+uRes*0.03;
+  vOp=position; vDisp=d0;
+  vN=normalize(mat3(modelMatrix)*nn);
+  vec4 wp=modelMatrix*vec4(p0,1.0);
+  vWp=wp.xyz;
+  gl_Position=projectionMatrix*viewMatrix*wp;
+}
+`;
+
+const CORE_F = /* glsl */`
+uniform float uTime,uEnergy,uRes,uDetail;
+uniform vec3 uKeyColor,uFillColor,uHotColor,uMidColor,uDeepColor;
+varying vec3 vN,vWp,vOp;
+varying float vDisp;
+` + LIB + ENV + /* glsl */`
+void main(){
+  vec3 N=normalize(vN);
+  vec3 V=normalize(cameraPosition-vWp);
+  vec3 p=vOp;
+  vec3 up2=(abs(N.y)>0.94)?vec3(1.0,0.0,0.0):vec3(0.0,1.0,0.0);
+  vec3 T=normalize(cross(N,up2));
+  vec3 B=normalize(cross(N,T));
+  float be=0.05;
+  float h0=fbm3(p*5.5);
+  /* 手机端跳过两次法线扰动采样；裂纹和金属主结构保留。 */
+  if(uDetail>0.5){
+    float hx=fbm3((p+T*be)*5.5);
+    float hy=fbm3((p+B*be)*5.5);
+    N=normalize(N-((hx-h0)*T+(hy-h0)*B)*1.4);
+  }
+  float metal=uDetail>0.5 ? smoothstep(0.15,0.6,fbm3(p*2.0+vec3(11.0))) : 0.5;
+  float rough=clamp(mix(0.62,0.24,metal)+h0*0.08,0.08,0.9);
+  vec3 albedo=mix(vec3(0.016,0.018,0.026),vec3(0.052,0.056,0.066),metal);
+  albedo*=0.8+0.4*smoothstep(-0.4,0.5,vDisp*4.0);
+  /* 蜿蜒融隙:域扭曲 + 双尺度 Voronoi 裂缝,缓慢蠕动 */
+  vec3 q=p+fbm3(p*0.7+vec3(0.0,uTime*0.03,0.0))*0.6;
+  vec2 v1=voronoi(q*1.15+vec3(3.7),uTime*0.12);
+  float e1=v1.y-v1.x;
+  float m1=smoothstep(-0.25,0.35,fbm3(p*0.9-vec3(3.1)));
+  float c1=(1.0-smoothstep(0.0,0.10,e1))*m1;
+  float c2=0.0; float e2=1.0;
+  if(uDetail>0.5){
+    vec2 v2=voronoi(q*2.9+vec3(9.2),uTime*0.1);
+    e2=v2.y-v2.x;
+    c2=(1.0-smoothstep(0.0,0.07,e2))*smoothstep(0.2,0.6,fbm3(p*1.4+vec3(7.7)))*0.7;
+  }
+  float crack=max(c1,c2);
+  float flow=0.62+0.38*sin(uTime*0.7+fbm3(q*1.5)*8.0);
+  float breathe=0.88+0.12*sin(uTime*0.21);
+  float eScale=(0.3+uEnergy*1.6)*breathe*(1.0+uRes*1.6);
+  vec3 emis=mix(uDeepColor,uMidColor,smoothstep(0.05,0.55,crack));
+  emis=mix(emis,uHotColor,pow(crack,3.0)*flow);
+  emis*=crack*flow*eScale*2.6;
+  emis+=uMidColor*(1.0-smoothstep(0.0,0.3,min(e1,e2)))*m1*0.1*eScale;
+  /* 主光熔金 / 辅光冷青,克制高光 */
+  vec3 L1=normalize(vec3(0.55,0.62,0.45));
+  vec3 L2=normalize(vec3(-0.6,-0.28,-0.52));
+  float nd1=max(dot(N,L1),0.0), nd2=max(dot(N,L2),0.0);
+  vec3 col=albedo*(uKeyColor*nd1*1.15+uFillColor*nd2*0.5+vec3(0.02,0.03,0.05));
+  vec3 H=normalize(L1+V);
+  float ndv=max(dot(N,V),0.0);
+  float F=0.04+0.96*pow(1.0-ndv,5.0);
+  col+=uKeyColor*pow(max(dot(N,H),0.0),mix(50.0,220.0,1.0-rough))*F*(1.0-rough)*1.2;
+  vec3 R=reflect(-V,N);
+  vec3 F0=mix(vec3(0.04),vec3(0.55,0.56,0.6),metal);
+  col+=spaceEnv(R,rough,uKeyColor,uFillColor)*(F0+(1.0-F0)*pow(1.0-ndv,5.0))*0.85;
+  float fres=pow(1.0-ndv,3.2);
+  col+=uFillColor*fres*0.32+uKeyColor*fres*fres*0.18;
+  col+=emis;
+  gl_FragColor=vec4(col,1.0);
+}
+`;
+
+/* ————— 轨道:刻纹 / 断口 / 能量导管 / 锋利轮廓光 ————— */
+const RING_V = /* glsl */`
+attribute float aFace;
+varying vec2 vUv2;
+varying vec3 vN,vWp;
+varying float vFace;
+void main(){
+  vUv2=uv; vFace=aFace;
+  vN=normalize(mat3(modelMatrix)*normal);
+  vec4 wp=modelMatrix*vec4(position,1.0);
+  vWp=wp.xyz;
+  gl_Position=projectionMatrix*viewMatrix*wp;
+}
+`;
+const RING_F = /* glsl */`
+uniform float uTime,uEnergy,uRes,uTicks,uPhase,uFlowDir;
+uniform vec3 uKeyColor,uFillColor,uAccentA,uAccentB,uTint;
+varying vec2 vUv2;
+varying vec3 vN,vWp;
+varying float vFace;
+` + LIB + ENV + /* glsl */`
+void main(){
+  vec3 N=normalize(vN);
+  vec3 V=normalize(cameraPosition-vWp);
+  float u=vUv2.x, v=vUv2.y;
+  float rough=0.3;
+  vec3 albedo=uTint;
+  vec3 emis=vec3(0.0);
+  float energy=0.35+uEnergy*1.5;
+  if(vFace<1.5){
+    float g1=(1.0-smoothstep(0.0,0.05,abs(v-0.22)))+(1.0-smoothstep(0.0,0.05,abs(v-0.78)));
+    float g2=1.0-smoothstep(0.0,0.03,abs(v-0.5));
+    float groove=max(g1*0.7,g2);
+    float id=floor(u*uTicks);
+    float tk=fract(u*uTicks);
+    float maj=1.0-step(0.5,mod(id,8.0));
+    float line=1.0-step(0.12,tk);
+    float t1=line*(1.0-step(0.06+maj*0.12,abs(v-0.16)));
+    float t2=line*(1.0-step(0.06+maj*0.12,abs(v-0.84)));
+    float tick=max(t1,t2);
+    albedo*=1.0-tick*0.55;
+    albedo*=1.0-groove*0.35;
+    rough+=groove*0.25+tick*0.2;
+    float rune=step(0.93,hash12(vec2(id,7.0)));
+    emis+=uAccentA*rune*t1*(0.5+0.5*sin(uTime*1.3+id))*energy*0.8;
+  } else if(vFace<3.5){
+    float line=1.0-smoothstep(0.02,0.16,abs(v-0.5));
+    float pulse=0.4+0.6*pow(0.5+0.5*sin(u*25.1327*uFlowDir-uTime*1.6+uPhase),2.0);
+    emis+=mix(uAccentA,uAccentB,0.25)*line*pulse*energy*(1.1+uRes*2.0);
+    float rib=step(0.5,fract(u*uTicks*0.5));
+    albedo*=0.85+0.15*rib;
+    rough+=rib*0.12;
+  } else {
+    emis+=uAccentA*(0.9+0.4*sin(uTime*2.2+uPhase))*energy*1.2;
+    albedo*=0.5;
+  }
+  rough=clamp(rough,0.12,0.8);
+  vec3 L1=normalize(vec3(0.55,0.62,0.45));
+  vec3 L2=normalize(vec3(-0.6,-0.28,-0.52));
+  float ndv=max(dot(N,V),0.0);
+  vec3 F0=clamp(albedo,0.0,1.0);
+  vec3 Fs=F0+(1.0-F0)*pow(1.0-ndv,5.0);
+  vec3 col=albedo*0.18*(uKeyColor*max(dot(N,L1),0.0)*1.1+uFillColor*max(dot(N,L2),0.0)*0.5+vec3(0.02,0.03,0.05));
+  col+=spaceEnv(reflect(-V,N),rough,uKeyColor,uFillColor)*Fs*1.35;
+  vec3 H=normalize(L1+V);
+  col+=uKeyColor*pow(max(dot(N,H),0.0),mix(30.0,160.0,1.0-rough))*Fs*1.2;
+  float fres=pow(1.0-ndv,3.0);
+  col+=(uKeyColor*0.5+uFillColor*0.6)*fres*0.5;
+  col+=emis;
+  gl_FragColor=vec4(col,1.0);
+}
+`;
+
+/* ————— 深空背景 / 光散射晕 / 共振壳 ————— */
+const BG_V = /* glsl */`
+varying vec3 vDir;
+void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }
+`;
+const BG_F = /* glsl */`
+uniform float uTime,uEnergy,uRes,uDetail;
+uniform vec3 uNebA,uNebB,uKeyColor,uFillColor;
+varying vec3 vDir;
+` + LIB + /* glsl */`
+void main(){
+  vec3 d=normalize(vDir);
+  vec3 col=mix(vec3(0.012,0.02,0.045),vec3(0.002,0.004,0.010),smoothstep(-0.6,0.7,d.y));
+  /* 手机端把全屏星云噪声从 5 层降到 3 层：这是每像素都要跑的
+     全屏 Shader，少两层就能明显降低 GPU 填充率，减少掉帧黑屏。 */
+  float n1=uDetail>0.5 ? fbm(d*2.4+vec3(0.0,uTime*0.004,0.0))
+                       : fbm3(d*2.4+vec3(0.0,uTime*0.004,0.0));
+  float n2=uDetail>0.5 ? fbm(d*4.1-vec3(uTime*0.003,0.0,7.0))
+                       : fbm3(d*4.1-vec3(uTime*0.003,0.0,7.0));
+  float band1=pow(1.0-abs(dot(d,normalize(vec3(0.18,1.0,0.12)))),2.5);
+  float band2=pow(max(dot(d,normalize(vec3(-0.7,0.25,-0.5))),0.0),2.0);
+  float amp=0.6+uEnergy*0.6+uRes*0.15;
+  col+=uNebA*pow(max(n1,0.0),2.2)*band1*0.14*amp;
+  col+=uNebB*pow(max(n2,0.0),2.4)*band2*0.10*amp;
+  col+=uKeyColor*pow(1.0-abs(d.y),9.0)*0.02;
+  col+=vec3(hash12(d.xy*541.7+d.z*173.3)-0.5)*0.006;
+  gl_FragColor=vec4(max(col,vec3(0.0)),1.0);
+}
+`;
+const HALO_V = /* glsl */`
+varying vec2 vUv2;
+void main(){ vUv2=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }
+`;
+const HALO_F = /* glsl */`
+uniform float uTime,uEnergy,uRes;
+uniform vec3 uKeyColor,uFillColor;
+varying vec2 vUv2;
+` + LIB + /* glsl */`
+void main(){
+  vec2 p=vUv2*2.0-1.0;
+  float r=length(vec2(p.x,p.y*1.45));
+  float glow=exp(-r*3.0)*0.5+exp(-r*8.0)*0.4;
+  vec2 dn=p/max(r,0.001);
+  float rays=pow(max(snoise(vec3(dn*2.6,r*2.0-uTime*0.06)),0.0),3.0)*exp(-r*2.2)*0.35;
+  float amp=0.35+uEnergy*0.75+uRes*1.2;
+  vec3 col=(uKeyColor*0.8+uFillColor*0.3)*glow+uKeyColor*rays;
+  float a=1.0-smoothstep(0.55,1.0,r);
+  gl_FragColor=vec4(col*amp,a);
+}
+`;
+const SHELL_V = /* glsl */`
+varying vec3 vN,vWp;
+void main(){
+  vN=normalize(mat3(modelMatrix)*normal);
+  vec4 wp=modelMatrix*vec4(position,1.0);
+  vWp=wp.xyz;
+  gl_Position=projectionMatrix*viewMatrix*wp;
+}
+`;
+const SHELL_F = /* glsl */`
+uniform float uFade;
+uniform vec3 uHotColor,uAccentA;
+varying vec3 vN,vWp;
+void main(){
+  vec3 N=normalize(vN);
+  vec3 V=normalize(cameraPosition-vWp);
+  float f=pow(1.0-abs(dot(N,V)),2.0);
+  gl_FragColor=vec4(mix(uHotColor,uAccentA,0.4),f*uFade);
+}
+`;
+
+/* ————— 终局调色:ACES / 冷暖分离 / 暗角 / 颗粒 / 微色散 ————— */
+const GRADE = {
+  uniforms:{
+    tDiffuse:{value:null}, uTime:{value:0}, uExposure:{value:1.2},
+    uVignette:{value:.42}, uGrain:{value:.028}, uCA:{value:.0032},
+    uRes:{value:null}
+  },
+  vertexShader:/* glsl */`
+varying vec2 vUv;
+void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }
+`,
+  fragmentShader:/* glsl */`
+uniform sampler2D tDiffuse;
+uniform float uTime,uExposure,uVignette,uGrain,uCA;
+uniform vec2 uRes;
+varying vec2 vUv;
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+float ghash(vec2 p){ vec3 p3=fract(vec3(p.xyx)*0.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+void main(){
+  vec2 uv=vUv;
+  vec2 cc=uv-0.5;
+  float r2=dot(cc,cc);
+  vec2 off=cc*r2*uCA;
+  vec3 col;
+  col.r=texture2D(tDiffuse,uv+off).r;
+  col.g=texture2D(tDiffuse,uv).g;
+  col.b=texture2D(tDiffuse,uv-off).b;
+  col*=uExposure;
+  col=aces(col);
+  float l=dot(col,vec3(0.299,0.587,0.114));
+  col=mix(col,col*vec3(0.96,1.0,1.06),(1.0-smoothstep(0.0,0.45,l))*0.5);
+  col=mix(col,col*vec3(1.04,1.0,0.97),smoothstep(0.5,1.0,l)*0.4);
+  col*=1.0-uVignette*smoothstep(0.15,0.75,r2);
+  col+=(ghash(uv*uRes+vec2(uTime*61.7,uTime*83.3))-0.5)*uGrain*(0.4+0.6*(1.0-l));
+  col=pow(max(col,vec3(0.0)),vec3(1.0/2.2));
+  gl_FragColor=vec4(col,1.0);
+}
+`
+};
+
+/* 手机屏幕小、像素密度高：减少胶片颗粒和暗角、收一点色散，让刻纹、
+   轨道和文字边缘更干净；桌面端保留完整电影质感。 */
+if(isCoarse || innerWidth < 820){
+  GRADE.uniforms.uGrain.value = .012;
+  GRADE.uniforms.uVignette.value = .30;
+  GRADE.uniforms.uCA.value = .0016;
+}
+
+/* ————— 粒子顶点主体 ————— */
+const DUST_MAIN = /* glsl */`
+void main(){
+  float r=length(position.xz);
+  float w=0.16*pow(6.0/max(r,3.0),0.6)*(0.55+0.9*uEnergy);
+  float th=atan(position.z,position.x)+uTime*w;
+  vec3 lp=vec3(cos(th)*r,position.y+sin(uTime*0.3+aSeed.y*6.2831)*0.15,sin(th)*r);
+  vec3 wp=(modelMatrix*vec4(lp,1.0)).xyz;
+  float glow=0.0; wp=disturb(wp,glow);
+  float warm=clamp((r-6.0)/22.0,0.0,1.0);
+  vColor=mix(uAccentA,uAccentB,clamp(warm*0.75+aSeed.z*0.35,0.0,1.0));
+  vColor*=(0.5+uEnergy*0.9)*(0.55+aSeed.w*0.7)*(1.0+glow);
+  vFlare=0.0;
+  float tw=0.85+0.15*sin(uTime*(0.4+aSeed.y)+aSeed.z*40.0);
+  finalize(wp,(0.05+aSeed.x*0.12)*(1.0+min(glow,2.5)*0.35),uAlpha*tw);
+}
+`;
+const STREAM_DECL = /* glsl */`uniform float uSpeed,uPhase,uFlowDir;`;
+const STREAM_MAIN = /* glsl */`
+void main(){
+  float r=length(position.xz);
+  float th=atan(position.z,position.x)+uTime*uSpeed*(0.5+0.9*uEnergy);
+  vec3 lp=vec3(cos(th)*r,position.y,sin(th)*r);
+  vec3 wp=(modelMatrix*vec4(lp,1.0)).xyz;
+  float glow=0.0; wp=disturb(wp,glow);
+  float pk=pow(0.5+0.5*sin(th*4.0-uTime*1.7*uFlowDir+uPhase+aSeed.y*1.5),3.0);
+  vColor=mix(uAccentA,uAccentB,aSeed.z*0.5)*(0.3+0.8*pk)*(0.5+uEnergy*1.1)*(1.0+glow*1.2);
+  vFlare=0.0;
+  finalize(wp,(0.045+aSeed.x*0.075)*(1.0+min(glow,2.5)*0.4),uAlpha*(0.5+0.5*pk));
+}
+`;
+const STAR_MAIN = /* glsl */`
+void main(){
+  vec3 wp=(modelMatrix*vec4(position,1.0)).xyz;
+  float glow=0.0; wp=disturb(wp,glow);
+  float tw=0.72+0.28*sin(uTime*(0.3+aSeed.y*1.2)+aSeed.z*40.0);
+  vec3 base=mix(vec3(0.62,0.74,1.0),vec3(1.0,0.85,0.62),aSeed.z);
+  base=mix(base,vec3(0.92,0.95,1.0),0.4);
+  vColor=mix(base,uFillColor,0.18)*(0.5+0.5*tw)*(0.65+uEnergy*0.5)*(1.0+glow*0.7);
+  vFlare=step(0.965,aSeed.w);
+  finalize(wp,0.10+aSeed.x*aSeed.x*0.24,uAlpha*tw);
+}
+`;
+const MOTE_MAIN = /* glsl */`
+void main(){
+  vec3 lp=position+vec3(sin(uTime*0.05+aSeed.y*6.2831),cos(uTime*0.04+aSeed.z*6.2831),sin(uTime*0.06+aSeed.w*6.2831))*1.6;
+  vec3 wp=(modelMatrix*vec4(lp,1.0)).xyz;
+  float glow=0.0; wp=disturb(wp,glow);
+  vColor=mix(uKeyColor,uFillColor,aSeed.z)*(0.4+uEnergy*0.5)*(1.0+glow);
+  vFlare=0.0;
+  finalize(wp,(0.28+aSeed.x*0.6)*(1.0+min(glow,2.5)*0.3),uAlpha*(0.6+0.4*sin(uTime*0.2+aSeed.y*9.0)));
+}
+`;
+
+/* ============================================================
+   启动
+============================================================ */
+const veil=$('veil'), veilStatus=$('veilStatus'), veilRetry=$('veilRetry');
+veilRetry.addEventListener('click',()=>location.reload());
+
+(async()=>{
+try{
+  const THREE = await import('three');
+  const [{OrbitControls},{EffectComposer},{RenderPass},{UnrealBloomPass},{ShaderPass},{FXAAShader}] = await Promise.all([
+    import('three/addons/controls/OrbitControls.js'),
+    import('three/addons/postprocessing/EffectComposer.js'),
+    import('three/addons/postprocessing/RenderPass.js'),
+    import('three/addons/postprocessing/UnrealBloomPass.js'),
+    import('three/addons/postprocessing/ShaderPass.js'),
+    import('three/addons/shaders/FXAAShader.js')
+  ]);
+  await init(THREE,OrbitControls,EffectComposer,RenderPass,UnrealBloomPass,ShaderPass,FXAAShader);
+}catch(err){
+  console.error(err);
+  veilStatus.textContent='初始化失败:'+(err && err.message ? err.message : '资源加载错误')+' — 请确认网络与 WebGL2 支持后重试';
+  veilStatus.classList.add('err');
+  veilRetry.classList.remove('hidden');
+}
+})();
+
+async function init(THREE,OrbitControls,EffectComposer,RenderPass,UnrealBloomPass,ShaderPass,FXAAShader){
+
+/* —— 渲染器 —— */
+/* preserveDrawingBuffer：WebView 在底栏/歌词刷新、窗口合成时会重新取用
+   canvas 的最后一帧。默认的 WebGL 缓冲在提交后会被清空，合成器一旦补帧
+   就可能闪出一整块纯黑；保留绘制缓冲可以消掉这种“一黑一黑”的黑帧。
+   手机端额外冻结分辨率和 60fps，避免反复重建 RenderTarget / 高刷满载。 */
+const renderer = new THREE.WebGLRenderer({
+  antialias:false, alpha:false, stencil:false,
+  preserveDrawingBuffer:true, powerPreference:'high-performance'
+});
+if(!renderer.capabilities.isWebGL2) throw new Error('需要 WebGL2');
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.setClearColor(0x04060c,1);
+$('stage').appendChild(renderer.domElement);
+const canvas = renderer.domElement;
+/* 同文档路由离开星核页时主动释放 WebGL；否则反复切播放器会累积 GPU 纹理。 */
+document.addEventListener('aura:pageleave', () => {
+  try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) { }
+}, { once: true });
+let glLost = false;
+canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();
+  glLost = true;
+  veil.classList.remove('gone');
+  veilStatus.textContent='渲染上下文丢失,正在恢复 …';
+});
+canvas.addEventListener('webglcontextrestored',()=>{
+  glLost = false;
+  location.reload();
+});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, .1, 500);
+const DEF_POS = new THREE.Vector3(9.2,6.8,23.5);
+const DEF_TGT = new THREE.Vector3(0,.1,0);
+camera.position.copy(DEF_POS).multiplyScalar(1.55);
+camera.lookAt(DEF_TGT);
+
+const controls = new OrbitControls(camera, canvas);
+controls.target.copy(DEF_TGT);
+controls.enableDamping = true; controls.dampingFactor = .06;
+controls.rotateSpeed = .55; controls.zoomSpeed = .7;
+controls.enablePan = false;
+controls.minDistance = 6.4; controls.maxDistance = 70;
+controls.minPolarAngle = .12; controls.maxPolarAngle = Math.PI-.12;
+controls.autoRotateSpeed = .3;
+controls.enabled = false;
+
+/* —— 品质分层 —— */
+const lowTier = isCoarse || innerWidth < 820 ||
+  ((navigator.deviceMemory && navigator.deviceMemory<=4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency<=6));
+/* 手机优先稳定帧率：星核本体、刻纹、轨道和 Bloom 分辨率不降，
+   只把背景尘埃/星点数量收一些，减少全屏 overdraw；视觉密度仍足够。 */
+const COUNT = lowTier
+  ? {dust:20000, stream:1800, stars:7500, motes:2000}
+  : {dust:46000, stream:4000, stars:18000, motes:5000};
+const basePR = Math.min(devicePixelRatio||1, isCoarse?1.5:1.55);
+/* 手机端从 0.92 倍内部分辨率起步，固定不动。原先 AUTO 会在 57~59fps
+   附近反复升/降 scale，每次都会销毁并重建整条 Bloom RenderTarget 链，
+   WebView 上正好表现为隔几秒黑一下。 */
+let scale = isCoarse ? .92 : 1;
+
+/* —— 共享 uniforms —— */
+const waves = Array.from({length:5},()=>new THREE.Vector4(-1e3,0,13,0));
+const shared = {
+  uTime:{value:0}, uEnergy:{value:state.energy}, uRes:{value:0},
+  uPointer:{value:0}, uPixelScale:{value:1000}, uFocus:{value:26},
+  uDetail:{value: lowTier ? 0 : 1},
+  uRayO:{value:new THREE.Vector3()}, uRayD:{value:new THREE.Vector3(0,0,-1)},
+  uWaves:{value:waves},
+  uKeyColor:{value:new THREE.Color()}, uFillColor:{value:new THREE.Color()},
+  uHotColor:{value:new THREE.Color()}, uMidColor:{value:new THREE.Color()}, uDeepColor:{value:new THREE.Color()},
+  uAccentA:{value:new THREE.Color()}, uAccentB:{value:new THREE.Color()},
+  uNebA:{value:new THREE.Color()}, uNebB:{value:new THREE.Color()}
+};
+
+/* —— 三种完整光谱 —— */
+const SPECTRA = {
+  gold:{css:'#f5b352',css2:'#63d9ff',chime:523.25,
+    hot:'#ffedc2',mid:'#ff9a3a',deep:'#57150a',key:'#ffc773',fill:'#5cd7ff',
+    a:'#ffb84d',b:'#63d9ff',nebA:'#8a5a20',nebB:'#1c4a66',
+    tints:['#a8aec0','#c49a58','#8a90a4']},
+  ice:{css:'#7cd6ff',css2:'#8f9bff',chime:659.25,
+    hot:'#eafcff',mid:'#79c9ff',deep:'#122a5e',key:'#a8dcff',fill:'#7d86ff',
+    a:'#8fd9ff',b:'#8f9bff',nebA:'#2a4a80',nebB:'#41307a',
+    tints:['#aebcd2','#c8d2e2','#8a96ac']},
+  red:{css:'#ff5d73',css2:'#4ce6cf',chime:440,
+    hot:'#ffe6d4',mid:'#ff5c49',deep:'#520a16',key:'#ff8a70',fill:'#43e0c9',
+    a:'#ff6d7e',b:'#4ce6cf',nebA:'#7a2030',nebB:'#155a50',
+    tints:['#b09a94','#c08a7c','#9a90a4']}
+};
+const palTargets = {};
+['hot','mid','deep','key','fill','a','b','nebA','nebB'].forEach(k=>palTargets[k]=new THREE.Color());
+const tintTargets = [new THREE.Color(),new THREE.Color(),new THREE.Color()];
+const palMap = {hot:'uHotColor',mid:'uMidColor',deep:'uDeepColor',key:'uKeyColor',fill:'uFillColor',a:'uAccentA',b:'uAccentB',nebA:'uNebA',nebB:'uNebB'};
+
+/* —— 背景 —— */
+const bg = new THREE.Mesh(
+  new THREE.SphereGeometry(300,48,32),
+  new THREE.ShaderMaterial({uniforms:Object.assign({},shared), vertexShader:BG_V, fragmentShader:BG_F, side:THREE.BackSide, depthWrite:false})
+);
+bg.renderOrder=-5; bg.frustumCulled=false; scene.add(bg);
+
+/* —— 星核 —— */
+const coreGeo = new THREE.SphereGeometry(4, lowTier?160:240, lowTier?112:160);
+coreGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(),4.8);
+const core = new THREE.Mesh(coreGeo, new THREE.ShaderMaterial({
+  uniforms:Object.assign({},shared), vertexShader:CORE_V, fragmentShader:CORE_F
+}));
+core.rotation.x=.1; scene.add(core);
+
+/* —— 轨道几何:矩形截面弧带 + 发光断口 —— */
+function buildRing(R,w,t,arcs,seg=260){
+  const pos=[],nor=[],uv=[],face=[],idx=[];
+  const hw=w/2, ht=t/2;
+  function strip(fn,nrm,f,steps,a0,a1){
+    const base=pos.length/3;
+    for(let i=0;i<=steps;i++){
+      const a=a0+(a1-a0)*i/steps, c=Math.cos(a), s=Math.sin(a);
+      const [pA,pB]=fn(c,s), n=nrm(c,s), u=a/TAU;
+      pos.push(...pA,...pB); nor.push(...n,...n);
+      uv.push(u,0,u,1); face.push(f,f);
+    }
+    for(let i=0;i<steps;i++){ const b=base+i*2; idx.push(b,b+1,b+2, b+1,b+3,b+2); }
+  }
+  for(const [a0,a1] of arcs){
+    const steps=Math.max(8,Math.ceil((a1-a0)/TAU*seg));
+    strip((c,s)=>[[c*(R-hw),ht,s*(R-hw)],[c*(R+hw),ht,s*(R+hw)]],()=>[0,1,0],0,steps,a0,a1);
+    strip((c,s)=>[[c*(R+hw),-ht,s*(R+hw)],[c*(R-hw),-ht,s*(R-hw)]],()=>[0,-1,0],1,steps,a0,a1);
+    strip((c,s)=>[[c*(R+hw),-ht,s*(R+hw)],[c*(R+hw),ht,s*(R+hw)]],(c,s)=>[c,0,s],2,steps,a0,a1);
+    strip((c,s)=>[[c*(R-hw),ht,s*(R-hw)],[c*(R-hw),-ht,s*(R-hw)]],(c,s)=>[-c,0,-s],3,steps,a0,a1);
+    for(const [a,dir] of [[a0,-1],[a1,1]]){
+      const c=Math.cos(a), s=Math.sin(a), base=pos.length/3;
+      const pts=[[c*(R-hw),-ht,s*(R-hw)],[c*(R+hw),-ht,s*(R+hw)],[c*(R+hw),ht,s*(R+hw)],[c*(R-hw),ht,s*(R-hw)]];
+      const n=[-s*dir,0,c*dir];
+      pts.forEach((p,i)=>{pos.push(...p); nor.push(...n); uv.push(a/TAU,(i===0||i===3)?0:1); face.push(4);});
+      idx.push(base,base+1,base+2, base,base+2,base+3);
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));
+  g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nor),3));
+  g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(uv),2));
+  g.setAttribute('aFace',new THREE.BufferAttribute(new Float32Array(face),1));
+  g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx),1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+const RINGS=[
+  {R:6.3, w:.55,t:.15, tilt:[.46,0,.20],     speed:.055, phase:0,  ticks:96, flow:1, arcs:[[.10,2.55],[2.85,5.05],[5.30,6.18]]},
+  {R:8.15,w:.42,t:.12, tilt:[-.72,.42,-.30], speed:-.038,phase:2.1,ticks:128,flow:-1,arcs:[[.35,3.40],[3.75,6.05]]},
+  {R:10.4,w:.62,t:.17, tilt:[1.12,-.35,.62], speed:.024, phase:4.4,ticks:160,flow:1, arcs:[[0,1.95],[2.30,4.35],[4.65,6.10]]}
+];
+
+function pointsMat(main,opts){
+  return new THREE.ShaderMaterial({
+    uniforms:Object.assign({},shared,{
+      uAlpha:{value:opts.alpha}, uAperture:{value:opts.ap}, uBokeh:{value:opts.bokeh},
+      uMinPx:{value:opts.minPx}, uSizeMul:{value:1}, uFog:{value:opts.fog||0}
+    },opts.extra||{}),
+    vertexShader:P_HEAD+(opts.decl||'')+DISTURB+main,
+    fragmentShader:P_FRAG,
+    transparent:true, depthWrite:false, depthTest:true, blending:THREE.AdditiveBlending
+  });
+}
+function makePoints(n,fill,mat){
+  const p=new Float32Array(n*3), s=new Float32Array(n*4);
+  for(let i=0;i<n;i++) fill(i,p,s);
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  g.setAttribute('aSeed',new THREE.BufferAttribute(s,4));
+  const pts=new THREE.Points(g,mat);
+  pts.frustumCulled=false;
+  return pts;
+}
+const seed4=(s,i)=>{s[i*4]=rng();s[i*4+1]=rng();s[i*4+2]=rng();s[i*4+3]=Math.pow(rng(),1.5);};
+
+const assembly=new THREE.Group(); scene.add(assembly);
+const ringMeshes=[], ringMats=[], streamPts=[];
+RINGS.forEach((cfg,ri)=>{
+  const grp=new THREE.Group(); grp.rotation.set(...cfg.tilt); assembly.add(grp);
+  const mat=new THREE.ShaderMaterial({
+    uniforms:Object.assign({},shared,{
+      uTint:{value:new THREE.Color(SPECTRA.gold.tints[ri])},
+      uTicks:{value:cfg.ticks}, uPhase:{value:cfg.phase}, uFlowDir:{value:cfg.flow}
+    }),
+    vertexShader:RING_V, fragmentShader:RING_F, side:THREE.DoubleSide
+  });
+  const mesh=new THREE.Mesh(buildRing(cfg.R,cfg.w,cfg.t,cfg.arcs),mat);
+  mesh.rotation.y=cfg.phase; grp.add(mesh);
+  ringMeshes.push(mesh); ringMats.push(mat);
+  const sm=pointsMat(STREAM_MAIN,{alpha:.95,ap:.45,bokeh:.35,minPx:.9,fog:.01,decl:STREAM_DECL,
+    extra:{uSpeed:{value:cfg.speed*4+.12*cfg.flow},uPhase:{value:cfg.phase},uFlowDir:{value:cfg.flow}}});
+  const sp=makePoints(COUNT.stream,(i,p,s)=>{
+    const th=rng()*TAU, r=cfg.R+gauss()*.1;
+    p[i*3]=Math.cos(th)*r; p[i*3+1]=gauss()*.07; p[i*3+2]=Math.sin(th)*r;
+    seed4(s,i);
+  },sm);
+  sp.renderOrder=3; grp.add(sp); streamPts.push(sp);
+});
+
+/* —— 螺旋星尘盘 —— */
+const disk=new THREE.Group(); disk.rotation.set(.14,0,-.06); scene.add(disk);
+const dust=makePoints(COUNT.dust,(i,p,s)=>{
+  let r,th,y;
+  if(rng()<.28){ r=5.2+Math.pow(rng(),.7)*29; th=rng()*TAU; y=gauss()*(.5+r*.05); }
+  else{
+    const arm=Math.floor(rng()*3);
+    r=5.2+Math.pow(rng(),.62)*28.8;
+    th=arm*TAU/3+r*.26+gauss()*.34*(.6+r*.02);
+    y=gauss()*(.3+r*.042);
+  }
+  p[i*3]=Math.cos(th)*r; p[i*3+1]=y; p[i*3+2]=Math.sin(th)*r;
+  seed4(s,i);
+},pointsMat(DUST_MAIN,{alpha:.5,ap:.8,bokeh:.85,minPx:.8,fog:.012}));
+dust.renderOrder=2; disk.add(dust);
+
+/* —— 远景星群(带银河聚带)—— */
+const sky=new THREE.Group(); scene.add(sky);
+const nb=new THREE.Vector3(.35,.85,.3).normalize();
+const stars=makePoints(COUNT.stars,(i,p,s)=>{
+  const z=rng()*2-1, ph=rng()*TAU, xy=Math.sqrt(1-z*z);
+  const d=new THREE.Vector3(xy*Math.cos(ph),z,xy*Math.sin(ph));
+  if(rng()<.45){ d.addScaledVector(nb,-d.dot(nb)*.82).normalize(); }
+  const r=100+rng()*70;
+  p[i*3]=d.x*r; p[i*3+1]=d.y*r; p[i*3+2]=d.z*r;
+  seed4(s,i);
+},pointsMat(STAR_MAIN,{alpha:.95,ap:0,bokeh:0,minPx:1,fog:0}));
+stars.renderOrder=1; sky.add(stars);
+
+/* —— 近景浮尘(前景散焦)—— */
+const moteGrp=new THREE.Group(); scene.add(moteGrp);
+const motes=makePoints(COUNT.motes,(i,p,s)=>{
+  const z=rng()*2-1, ph=rng()*TAU, xy=Math.sqrt(1-z*z);
+  const r=10+Math.pow(rng(),.8)*34;
+  p[i*3]=xy*Math.cos(ph)*r; p[i*3+1]=z*r*.7; p[i*3+2]=xy*Math.sin(ph)*r;
+  seed4(s,i);
+},pointsMat(MOTE_MAIN,{alpha:.15,ap:1.5,bokeh:1,minPx:1,fog:.008}));
+motes.renderOrder=4; moteGrp.add(motes);
+
+/* —— 光散射晕(被星核正确遮挡)—— */
+const halo=new THREE.Mesh(new THREE.PlaneGeometry(34,34), new THREE.ShaderMaterial({
+  uniforms:Object.assign({},shared), vertexShader:HALO_V, fragmentShader:HALO_F,
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
+}));
+halo.renderOrder=1; halo.frustumCulled=false; scene.add(halo);
+
+/* —— 共振壳(5 个池位)—— */
+const shellGeo=new THREE.SphereGeometry(1,48,32);
+const shells=Array.from({length:5},()=>{
+  const m=new THREE.Mesh(shellGeo,new THREE.ShaderMaterial({
+    uniforms:{uFade:{value:0},uHotColor:shared.uHotColor,uAccentA:shared.uAccentA},
+    vertexShader:SHELL_V, fragmentShader:SHELL_F,
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide
+  }));
+  m.visible=false; m.renderOrder=5; m.frustumCulled=false;
+  m.userData={t0:-1e3,amp:0,speed:13};
+  scene.add(m); return m;
+});
+
+/* —— 后期:多尺度 Bloom → 电影调色 → FXAA —— */
+const hdrOK = !!renderer.extensions.get('EXT_color_buffer_float');
+const composer = hdrOK ? new EffectComposer(renderer)
+  : new EffectComposer(renderer, new THREE.WebGLRenderTarget(1,1,{type:THREE.UnsignedByteType}));
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.8,.55,.72);
+/* Bloom 本身是低频光晕，用略低的独立分辨率渲染；最终仍在全分辨率合成。
+   5 级 mip 的填充率显著下降，星核亮度层次与光晕范围保持不变。 */
+const bloomScale = lowTier ? .66 : .82;
+const bloomSetSize = bloom.setSize.bind(bloom);
+bloom.setSize = (w,h)=>bloomSetSize(Math.max(2,Math.round(w*bloomScale)),Math.max(2,Math.round(h*bloomScale)));
+composer.addPass(bloom);
+GRADE.uniforms.uRes.value=new THREE.Vector2(1,1);
+const gradePass=new ShaderPass(GRADE); composer.addPass(gradePass);
+let fxaaPass=null;
+/* 移动端也保留 FXAA：星核的刻纹是高对比细线，没有抗锯齿时会在高刷屏上
+   出现明显的闪烁和锯齿。自适应降到 0.92 以下时才关闭，避免全屏采样
+   和降分辨率叠加拖慢帧率。 */
+fxaaPass=new ShaderPass(FXAAShader); composer.addPass(fxaaPass);
+
+/* FXAA 只在全分辨率时开启；自适应降分辨率后交给屏幕缩放平滑，省掉一整趟全屏采样 */
+function syncFXAA(){
+  if(fxaaPass) fxaaPass.enabled = state.quality==='high' || (state.quality==='auto' && scale>=.92);
+}
+
+/* —— 尺寸 / 自适应分辨率 —— */
+let lastW=0, lastH=0, lastPR=0;
+/* 暂停且没有交互时星核是静止画面，不再每帧重复提交同一张 GPU 画面。
+   任何会改变画面的操作（尺寸、光谱、主题、截图、拖动回弹）都会把
+   dirty 置 true，下一帧仍然照常渲染，观感不变，只省掉空转。 */
+let dirty=true;
+function applySize(){
+  const w=innerWidth,h=innerHeight,pr=basePR*scale;
+  /* 键盘/状态栏/刘海 inset 变化会连续派发 resize；尺寸和像素比都没变时
+     绝不再重建 RenderTarget，否则每次都会黑一帧。 */
+  if(w===lastW && h===lastH && Math.abs(pr-lastPR)<.001) return;
+  lastW=w; lastH=h; lastPR=pr;
+  renderer.setPixelRatio(pr); renderer.setSize(w,h,false);
+  composer.setPixelRatio(pr); composer.setSize(w,h);
+  if(fxaaPass) fxaaPass.material.uniforms.resolution.value.set(1/(w*pr),1/(h*pr));
+  gradePass.uniforms.uRes.value.set(w*pr,h*pr);
+  shared.uPixelScale.value=(h*pr)*.5/Math.tan(THREE.MathUtils.degToRad(camera.fov*.5));
+  camera.aspect=w/h; camera.updateProjectionMatrix();
+  syncFXAA();
+  dirty=true;
+  /* 尺寸切换后立刻补一帧，避免 RenderTarget 重新分配时闪现黑块 */
+  try{ composer.render(); }catch(e){}
+}
+applySize();
+let __rsT=null;
+addEventListener('resize',()=>{
+  clearTimeout(__rsT);
+  __rsT=setTimeout(()=>{ applySize(); },120);
+},{passive:true});
+
+/* —— 光谱切换 —— */
+const segBtns=[...document.querySelectorAll('#segSpectrum button')];
+function setSpectrum(k,silent){
+  state.spectrum=k;
+  const s=SPECTRA[k];
+  for(const key in palTargets) palTargets[key].set(s[key]);
+  tintTargets.forEach((c,i)=>c.set(s.tints[i]));
+  document.documentElement.style.setProperty('--ac',s.css);
+  document.documentElement.style.setProperty('--ac2',s.css2);
+  segBtns.forEach(b=>b.classList.toggle('on',b.dataset.spec===k));
+  dirty=true;
+  if(!silent) audio.chime(s.chime);
+}
+setSpectrum('gold',true);
+for(const key in palMap) shared[palMap[key]].value.copy(palTargets[key]);
+ringMats.forEach((m,i)=>m.uniforms.uTint.value.copy(tintTargets[i]));
+segBtns.forEach(b=>b.addEventListener('click',()=>setSpectrum(b.dataset.spec)));
+/* 主题切换会改变星核的曝光和背景尘点透明度；暂停时画面不重绘，
+   这里显式标脏，保证切浅色/深色仍然立刻生效。 */
+const themeObserver = new MutationObserver(()=>{ dirty=true; });
+themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+document.addEventListener('aura:pageleave',()=>{ try{ themeObserver.disconnect(); }catch(e){} },{once:true});
+
+/* —— 共振 —— */
+let waveCursor=0;
+const btnRes=$('btnRes');
+function resonate(){
+  if(!state.playing) setPlaying(true);
+  const i=waveCursor++%5;
+  const speed=11.5+rng()*5, amp=.75+state.energy*.75;
+  waves[i].set(simTime,amp,speed,0);
+  shells[i].userData={t0:simTime,amp,speed};
+  audio.resonance();
+  btnRes.classList.remove('firing'); void btnRes.offsetWidth; btnRes.classList.add('firing');
+}
+btnRes.addEventListener('click',resonate);
+canvas.addEventListener('dblclick',resonate);
+
+/* —— 播放 / 暂停 —— */
+const btnPlay=$('btnPlay'), icPlay=$('icPlay'), icPause=$('icPause');
+function setPlaying(p){
+  state.playing=p;
+  icPause.classList.toggle('hidden',!p);
+  icPlay.classList.toggle('hidden',p);
+  btnPlay.title=p?'暂停(空格)':'播放(空格)';
+  btnPlay.setAttribute('aria-pressed',String(!p));
+  audio.setPlaying();
+}
+/* 播放键只做一件事：切换真正的播放器。视觉/环境声通过 aura:playstate 同步，
+   避免“按钮以为在放、播放器实际停了”的两套状态。 */
+btnPlay.addEventListener('click',()=>{ A.player.toggle(); });
+const ccPlayBtn = $('#ccPlay');
+if (ccPlayBtn) ccPlayBtn.addEventListener('click',()=>{ A.player.toggle(); });
+
+/* —— 滑杆 —— */
+const energyEl=$('energy'), energyVal=$('energyVal');
+energyEl.addEventListener('input',()=>{
+  state.targetEnergy=energyEl.value/100;
+  energyVal.textContent=energyEl.value+'%';
+  energyEl.style.setProperty('--p',energyEl.value+'%');
+});
+const densityEl=$('density'), densityVal=$('densityVal');
+let activePts=0;
+let autoScale=scale;
+function qualityParticleFactor(){
+  /* 高清：完整粒子；自适应：完整粒子，分辨率自适应；
+     省电：只降绘制量，不改变星核构图、颜色与 UI。 */
+  return state.quality==='eco' ? .58 : 1;
+}
+function applyDensity(d){
+  state.density=d;
+  const q=qualityParticleFactor();
+  dust.geometry.setDrawRange(0,Math.floor(COUNT.dust*d*q));
+  motes.geometry.setDrawRange(0,Math.floor(COUNT.motes*d*q));
+  streamPts.forEach(s=>s.geometry.setDrawRange(0,Math.floor(COUNT.stream*d*q)));
+  activePts=Math.floor((COUNT.dust+COUNT.motes+3*COUNT.stream)*d*q)+COUNT.stars;
+}
+function applyQuality(){
+  if(state.quality==='high'){
+    autoScale=scale; scale=1;
+  } else if(state.quality==='eco'){
+    scale=.55;
+  } else {
+    scale=autoScale;
+  }
+  if(fxaaPass) fxaaPass.enabled = false;
+  if(state.quality==='high' || state.quality==='auto') syncFXAA();
+  applyDensity(state.density||1);
+  nextFrame=0;
+  applySize();
+}
+densityEl.addEventListener('input',()=>{
+  applyDensity(densityEl.value/100);
+  densityVal.textContent=densityEl.value+'%';
+  densityEl.style.setProperty('--p',densityEl.value+'%');
+});
+applyDensity(1);
+
+/* —— 右上工具 —— */
+const btnSound=$('btnSound'), icSOn=$('icSoundOn'), icSOff=$('icSoundOff');
+/* 只保留音乐播放；星核的程序化声景、共鸣和提示音全部关闭，避免和歌曲叠音。 */
+btnSound.classList.add('hidden');
+btnSound.setAttribute('aria-hidden','true');
+btnSound.tabIndex = -1;
+function setSound(on){
+  state.sound=false; audio.setEnabled(false);
+  btnSound.classList.remove('on');
+  icSOn.classList.add('hidden');
+  icSOff.classList.remove('hidden');
+  btnSound.title='声景已关闭';
+}
+btnSound.addEventListener('click',()=>setSound(false));
+setSound(false);
+
+const btnDrift=$('btnDrift');
+btnDrift.classList.toggle('on',state.drift);
+btnDrift.addEventListener('click',()=>{
+  state.drift=!state.drift;
+  btnDrift.classList.toggle('on',state.drift);
+});
+
+const btnQuality=$('btnQuality');
+const QMODES=['auto','high','eco'], QLABEL={auto:'AUTO',high:'高清',eco:'省电'};
+btnQuality.addEventListener('click',()=>{
+  state.quality=QMODES[(QMODES.indexOf(state.quality)+1)%3];
+  btnQuality.textContent=QLABEL[state.quality];
+  btnQuality.title='画质:'+({auto:'自适应分辨率',high:'全分辨率',eco:'省电模式'})[state.quality];
+  applyQuality();
+  A.ui.toast('画质模式 · '+QLABEL[state.quality]);
+});
+
+let tween=null;
+const easeIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const easeO=x=>1-Math.pow(1-x,3);
+function flyTo(pos,tgt,dur,ease){
+  tween={t:0,dur,ease,fromP:camera.position.clone(),fromT:controls.target.clone(),toP:pos.clone(),toT:tgt.clone()};
+  controls.enabled=false;
+}
+$('btnReset').addEventListener('click',()=>flyTo(DEF_POS,DEF_TGT,1.2,easeIO));
+
+const flash=$('flash');
+let snapPending=false;
+function captureFrame(){
+  renderer.domElement.toBlob(b=>{
+    if(!b) return;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b);
+    a.download='AUREOLE-星核圣殿-'+state.spectrum+'-'+Date.now()+'.png';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  },'image/png');
+}
+$('btnShot').addEventListener('click',()=>{
+  snapPending=true;
+  flash.classList.remove('snap'); void flash.offsetWidth; flash.classList.add('snap');
+});
+
+/* —— 键盘 —— */
+addEventListener('keydown',e=>{
+  const tag=(e.target.tagName||'').toUpperCase();
+  if(['INPUT','TEXTAREA','SELECT','BUTTON'].includes(tag)) return;
+  switch(e.code){
+    case 'Space': e.preventDefault(); setPlaying(!state.playing); break;
+    case 'KeyR': resonate(); break;
+    case 'KeyM': break;
+    case 'KeyD': btnDrift.click(); break;
+    case 'KeyS': $('btnShot').click(); break;
+    case 'Digit0': flyTo(DEF_POS,DEF_TGT,1.2,easeIO); break;
+    case 'Digit1': setSpectrum('gold'); break;
+    case 'Digit2': setSpectrum('ice'); break;
+    case 'Digit3': setSpectrum('red'); break;
+    case 'KeyN': if(window.AURA) AURA.player.next(); break;
+    case 'KeyB': if(window.AURA) AURA.player.prev(); break;
+    case 'KeyL': toggleDrawer(); break;
+    case 'Escape': if(document.body.classList.contains('drawer-open')) closeDrawer(); break;
+  }
+});
+
+/* —— 指针:扰动射线 / 光标 / 交互 —— */
+const ndc=new THREE.Vector2(0,0);
+let pointerHeat=0, lastMoveT=0, interacting=false;
+let cx=innerWidth/2, cy=innerHeight/2, tx=cx, ty=cy;
+const cursor=$('cursor');
+canvas.addEventListener('pointermove',e=>{
+  const r=canvas.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*2-1;
+  const y=-((e.clientY-r.top)/r.height*2-1);
+  const now=performance.now();
+  lastInteraction=now;
+  const dt=Math.max((now-lastMoveT)/1000,.008);
+  const sp=Math.hypot(x-ndc.x,y-ndc.y)/dt;
+  pointerHeat=Math.min(1.4,Math.max(pointerHeat,.18+Math.min(sp*.55,1.1)));
+  ndc.set(x,y); lastMoveT=now;
+  tx=e.clientX; ty=e.clientY;
+});
+canvas.addEventListener('pointerdown',()=>{
+  interacting=true;
+  lastInteraction=performance.now();
+  if(tween){tween=null; controls.enabled=true;}
+  if(!isCoarse) cursor.classList.add('drag');
+});
+addEventListener('pointerup',()=>{interacting=false; lastInteraction=performance.now(); cursor.classList.remove('drag');});
+addEventListener('pointercancel',()=>{interacting=false; lastInteraction=performance.now(); cursor.classList.remove('drag');});
+if(!isCoarse){
+  canvas.addEventListener('pointerenter',()=>cursor.style.opacity=.5);
+  canvas.addEventListener('pointerleave',()=>cursor.style.opacity=0);
+}
+if(isCoarse) $('hint').textContent='单指环视 · 双指缩放 · 双击释放共振';
+setTimeout(()=>$('hint').classList.add('dim'),12000);
+
+/* —— 主循环 —— */
+const stats=$('stats');
+const tmpV=new THREE.Vector3(), shakeV=new THREE.Vector3();
+let last=performance.now(), simTime=0, ema=1/60, frames=0;
+let lastAdj=performance.now(), lastStats=0, ready=false, sceneLight=null;
+let stageRevealed=false;
+/* 桌面按实际刷新率推进；手机端把星核稳定在 60fps。
+   120Hz 满载会让 GPU 长时间贴着上限跑，WebView 合成器一旦抢不到帧，
+   就会闪黑或整屏卡住。UI 本身仍是 120Hz 合成，星核 60fps 已足够顺。 */
+const FRAME_MIN = isCoarse ? 1000/60 : 1000/144;
+let nextFrame=0;
+let lastInteraction=0;
+let lastRenderActive=true;
+/* 用异步编译把 PBR/Bloom 程序准备放到不阻塞首帧的路径上。支持
+   KHR_parallel_shader_compile 的 WebView 会并行编译；不支持时等价于
+   compile()，但至少不会再在音频恢复后的第一个 rAF 里卡一大段。 */
+try{
+  if(renderer.compileAsync) await renderer.compileAsync(scene,camera);
+  else renderer.compile(scene,camera);
+}catch(e){ console.warn('[AuraMemo] 着色器预编译失败，继续渲染', e); }
+flyTo(DEF_POS,DEF_TGT,reduced?.01:2.8,easeO);
+
+function frame(now){
+  requestAnimationFrame(frame);
+  if(document.hidden){ last=now; nextFrame=0; return; }
+  if(glLost){ last=now; nextFrame=0; return; }
+  /* 高刷新率屏幕上最多按 144Hz 提交；60Hz 屏幕仍按原刷新率运行。
+     暂停且没有拖动/过渡时，星核是静止画面，降到 30fps 只省电不改观感。 */
+  const activeScene = state.playing || !!tween || interacting || pointerHeat > .03 ||
+    !ready || (now - lastInteraction < 1200);
+  const frameGap = activeScene ? FRAME_MIN : 1000/30;
+  if(now<nextFrame) return;
+  nextFrame=now+frameGap-((now-nextFrame)%frameGap);
+  const dt=Math.min((now-last)/1000,.05); last=now;
+  if(state.playing) simTime+=dt;
+
+  /* 平滑量 */
+  state.energy+=(state.targetEnergy-state.energy)*(1-Math.exp(-dt*4));
+  pointerHeat*=Math.exp(-dt*2.4);
+  const ck=1-Math.exp(-dt*3);
+  for(const key in palMap) shared[palMap[key]].value.lerp(palTargets[key],ck);
+  ringMats.forEach((m,i)=>m.uniforms.uTint.value.lerp(tintTargets[i],ck));
+
+  /* 共振余晖 */
+  let res=0;
+  for(const w of waves){ const age=simTime-w.x; if(age>=0&&age<2.5) res+=w.y*Math.exp(-age*1.9); }
+  res=Math.min(res,2);
+
+  /* uniforms */
+  shared.uTime.value=simTime;
+  shared.uEnergy.value=state.energy;
+  shared.uRes.value=res;
+  shared.uPointer.value=pointerHeat*(interacting?.5:1);
+  shared.uFocus.value=camera.position.distanceTo(controls.target);
+  tmpV.set(ndc.x,ndc.y,.5).unproject(camera).sub(camera.position).normalize();
+  shared.uRayD.value.copy(tmpV);
+  shared.uRayO.value.copy(camera.position);
+
+  /* 天体运动 */
+  core.rotation.y=simTime*.03;
+  assembly.rotation.y=simTime*.012;
+  assembly.rotation.x=Math.sin(simTime*.045)*.035;
+  ringMeshes.forEach((m,i)=>m.rotation.y=RINGS[i].phase+simTime*RINGS[i].speed);
+  sky.rotation.y=simTime*.0035;
+  moteGrp.rotation.y=-simTime*.006;
+  halo.quaternion.copy(camera.quaternion);
+
+  /* 共振壳 */
+  shells.forEach(s=>{
+    const age=simTime-s.userData.t0;
+    if(age>0&&age<3.4){
+      s.visible=true;
+      s.scale.setScalar(Math.max(age*s.userData.speed,.001));
+      const f=1-age/3.4;
+      s.material.uniforms.uFade.value=f*f*.32*s.userData.amp;
+    } else s.visible=false;
+  });
+
+  /* 相机 */
+  controls.autoRotate=state.drift&&state.playing&&!reduced;
+  let orbitChanged=false;
+  if(tween){
+    tween.t+=dt;
+    const e=tween.ease(Math.min(tween.t/tween.dur,1));
+    camera.position.lerpVectors(tween.fromP,tween.toP,e);
+    controls.target.lerpVectors(tween.fromT,tween.toT,e);
+    camera.lookAt(controls.target);
+    if(tween.t>=tween.dur){tween=null; controls.enabled=true; controls.update();}
+  } else orbitChanged=controls.update();
+
+  /* 后期动态 */
+  /* 浅色主题用曝光而不是 CSS filter 压亮度：filter 会在 WebGL 左缘产生一条灰边。 */
+  const isLightScene = document.documentElement.dataset.theme === 'light';
+  if(isLightScene !== sceneLight){
+    sceneLight = isLightScene;
+    /* 浅色：保留深空球作为星核的对比底，但用 CSS 径向蒙版把画布收成一枚
+       “暗色天体”，四周回到暖白页面；背景尘埃/星点同步降透明度去噪。 */
+    bg.visible = true;
+    renderer.setClearColor(0x04060c, 1);
+    dust.material.uniforms.uAlpha.value = isLightScene ? .16 : .5;
+    stars.material.uniforms.uAlpha.value = isLightScene ? .22 : .95;
+    motes.material.uniforms.uAlpha.value = isLightScene ? .035 : .15;
+    streamPts.forEach(p=>{ p.material.uniforms.uAlpha.value = isLightScene ? .55 : .95; });
+  }
+  const lightK = isLightScene ? .86 : 1;
+  bloom.strength=(.55+state.energy*.6+res*.55)*lightK;
+  gradePass.uniforms.uTime.value=simTime;
+  gradePass.uniforms.uExposure.value=(1.02+state.energy*.28+res*.12)*lightK;
+
+  /* 微震 + 渲染 */
+  const needsRender = activeScene || dirty || orbitChanged || snapPending || lastRenderActive;
+  if(needsRender){
+    const sk=res*.05;
+    shakeV.set(Math.sin(simTime*47.3),Math.sin(simTime*39.7+1.7),Math.sin(simTime*43.1+3.1)).multiplyScalar(sk);
+    camera.position.add(shakeV);
+    composer.render();
+    camera.position.sub(shakeV);
+    if(!stageRevealed){
+      stageRevealed=true;
+      /* 等合成器把这一帧真正提交到屏幕，再淡入 canvas：
+         手机 WebView / 桌面 GPU 首帧偶发空缓冲，提前显示会闪黑。 */
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        const stageEl=$('stage');
+        if(stageEl) stageEl.classList.add('is-ready');
+      }));
+    }
+    dirty=false;
+    lastRenderActive=activeScene;
+    if(snapPending){ snapPending=false; captureFrame(); }
+  }
+
+  /* 自适应分辨率 */
+  if(dt<.049) ema+=(dt-ema)*.06;
+  frames++;
+  if(now-lastAdj>1600&&frames>90&&state.quality==='auto'&&!isCoarse){
+    const fps=1/ema;
+    let next=scale;
+    if(fps<42 && scale>.5) next=Math.max(.5,scale*.7);
+    else if(fps<52 && scale>.5) next=Math.max(.5,scale*.82);
+    else if(fps<57 && scale>.5) next=Math.max(.5,scale*.9);
+    else if(fps>59.3 && scale<.72) next=Math.min(1,scale*1.1);
+    if(Math.abs(next-scale)>.001){
+      scale=autoScale=next;
+      applySize();
+    }
+    lastAdj=now;
+  }
+  if(now-lastStats>500){
+    lastStats=now;
+    stats.textContent='WEBGL2 · '+Math.round(1/ema)+' FPS · ×'+scale.toFixed(2)+' · '+activePts.toLocaleString('en-US')+' 粒子'+(window.__auraMoodLabel?' · '+window.__auraMoodLabel:'');
+  }
+
+  /* 光标随行 */
+  if(!isCoarse){
+    cx+=(tx-cx)*(1-Math.exp(-dt*14));
+    cy+=(ty-cy)*(1-Math.exp(-dt*14));
+    cursor.style.transform='translate('+cx+'px,'+cy+'px) translate(-50%,-50%)';
+  }
+
+  /* 揭幕 */
+  if(!ready&&frames>=2){
+    ready=true;
+    veil.classList.add('gone');
+    document.body.classList.add('ready');
+    /* 入场动画结束后恢复玻璃的真实模糊，避免合成层重建时闪黑块 */
+    setTimeout(()=>document.body.classList.add('settled'),1650);
+  }
+}
+requestAnimationFrame(frame);
+
+/* ============================================================
+   声迹中枢：QQ 音乐曲库 / 情绪光谱自动切换 / 切歌动画 / 抽屉
+   —— 叠加在原有星核场景之上，不改动核心视觉逻辑
+============================================================ */
+const npEl=$('np'), npCover=$('npCover'), npCoverImg=$('npCoverImg');
+const npTitle=$('npTitle'), npMood=$('npMood'), npArtist=$('npArtist'), npAlbum=$('npAlbum');
+const npEq=$('npEq'), npPlay=$('npPlay'), npFav=$('npFav'), npBar=$('npBar');
+const lyricEl=$('lyric'), sweepEl=$('sweep');
+const drawerEl=$('drawer'), drawerList=$('drawerList'), drawerSearch=$('drawerSearch');
+const drawerStatus=$('drawerStatus'), drawerAccount=$('drawerAccount');
+const btnAccount=$('btnAccount'), btnLibrary=$('btnLibrary');
+const corePanel=$('corePanel'), coreVeil=$('coreVeil'), coreCapsule=$('coreCapsule');
+const btnRepeat=$('btnRepeat'), btnShuffle=$('btnShuffle'), repeatBadge=$('repeatBadge');
+const ccPlay=$('ccPlay'), ccPause=$('ccPause'), ccPlayIco=$('ccPlayIco');
+const SPEC_OF={warm:'gold',cool:'ice',passion:'red'};
+const SPEC_TXT={gold:'熔金',ice:'冰蓝',red:'绯红'};
+let auraManual=false, auraLastTrackId=null, auraLastLyric='', lyricToken=0;
+let morphTimer=null, switchTimer=null, drawerTab='mood';
+let drawerCloudLoading=false;
+let drawerCloudQuery='', drawerCloudRows=[], drawerCloudError='', drawerSearchTimer=null, drawerCloudSeq=0, drawerCloudMap=new Map();
+
+function pulseMorph(ms){
+  document.body.classList.add('morphing');
+  clearTimeout(morphTimer);
+  morphTimer=setTimeout(()=>document.body.classList.remove('morphing'),ms||650);
+}
+function setAuraMoodLabel(t){
+  const m=A.moods[t.emotion]||A.moods.warm;
+  window.__auraMoodLabel=m.name+' · '+t.mood;
+}
+function updatePlayIcon(){
+  const p=!!A.player.playing();
+  npPlay.innerHTML=p?A.icon('pause'):A.icon('play');
+  npPlay.setAttribute('aria-label',p?'暂停':'播放');
+  npPlay.title=p?'暂停 (空格)':'播放 (空格)';
+  npEq.classList.toggle('playing',p);
+  if(btnPlay){
+    icPause.classList.toggle('hidden',!p);
+    icPlay.classList.toggle('hidden',p);
+    btnPlay.title=p?'暂停(空格)':'播放(空格)';
+    btnPlay.setAttribute('aria-pressed',String(!p));
+    btnPlay.classList.toggle('on',p);
+  }
+  if(ccPause&&ccPlayIco){
+    ccPause.classList.toggle('hidden',!p);
+    ccPlayIco.classList.toggle('hidden',p);
+    ccPlay.setAttribute('aria-pressed',String(!p));
+  }
+  updateModeUI();
+}
+function updateModeUI(){
+  const pl=A.store.player();
+  const mode=pl.repeat==='one'?'one':(pl.repeat==='none'?'none':'all');
+  if(btnRepeat){
+    btnRepeat.classList.toggle('on',mode!=='none');
+    btnRepeat.dataset.mode=mode;
+    btnRepeat.title='播放模式：'+(mode==='one'?'单曲循环':(mode==='none'?'不循环':'列表循环'))+'（点击切换）';
+    if(repeatBadge) repeatBadge.textContent=mode==='one'?'单曲':(mode==='none'?'关闭':'列表');
+  }
+  if(btnShuffle){
+    btnShuffle.classList.toggle('on',!!pl.shuffle);
+    btnShuffle.setAttribute('aria-pressed',String(!!pl.shuffle));
+    btnShuffle.title=pl.shuffle?'随机播放：开（点击关闭）':'随机播放：关（点击开启）';
+  }
+  const themeBtn=$('coreTheme'), motionBtn=$('coreMotion');
+  if(themeBtn) themeBtn.textContent=(A.theme&&A.theme.isLight())?'切换深色模式':'切换浅色模式';
+  if(motionBtn){
+    const reduced=A.store.motionOK? !A.store.motionOK() : false;
+    motionBtn.textContent=reduced?'恢复完整动效':'减少动效';
+    motionBtn.classList.toggle('on',reduced);
+  }
+}
+function updateFavUI(){
+  const t=A.player.current(); if(!t) return;
+  const fav=A.player.isFav(t.id);
+  npFav.classList.toggle('on',fav);
+  npFav.innerHTML=fav?A.icon('heartFill'):A.icon('heart');
+  npFav.title=fav?'取消收藏':'收藏';
+}
+function updateProgressUI(sec){
+  const t=A.player.current(); if(!t) return;
+  const p=Math.max(0,Math.min(sec,t.duration))/t.duration*100;
+  npBar.style.width=p.toFixed(2)+'%';
+}
+function updateLyricUI(sec){
+  const t=A.player.current(); if(!t) return;
+  const line=A.data.lyricAt(t,Math.min(sec,t.duration)).text;
+  const text=line||t.intro||'';
+  if(!text||text===auraLastLyric) return;
+  auraLastLyric=text;
+  const span=lyricEl.querySelector('span');
+  if(!span) return;
+  const token=++lyricToken;
+  span.classList.add('changing');
+  setTimeout(()=>{
+    if(token!==lyricToken) return;
+    span.textContent=line?'「'+line+'」':'让星核替你把心事，慢慢播放';
+    span.classList.remove('changing');
+  },210);
+}
+function applyTrackUI(t){
+  if(!t) return;
+  npCoverImg.src=A.art.cover(t);
+  npCoverImg.alt=t.title+' 封面';
+  npTitle.textContent=t.title;
+  npMood.textContent=(t.mood? t.mood+' · ':'')+(A.moods[t.emotion]||A.moods.warm).name;
+  npArtist.textContent=t.artist;
+  npAlbum.textContent=t.album||'';
+  npEl.setAttribute('aria-label','正在播放 '+t.title+'，'+t.artist);
+  setAuraMoodLabel(t);
+  updateFavUI();
+  updatePlayIcon();
+  updateProgressUI(A.player.position());
+  updateLyricUI(A.player.position());
+}
+function triggerSwitchAnim(t){
+  document.body.classList.add('switching');
+  npEl.classList.add('switching');
+  npCover.classList.remove('flip'); void npCover.offsetWidth; npCover.classList.add('flip');
+  sweepEl.classList.remove('on'); void sweepEl.offsetWidth; sweepEl.classList.add('on');
+  pulseMorph(780);
+  try{ resonate(); }catch(e){}
+  clearTimeout(switchTimer);
+  switchTimer=setTimeout(()=>{
+    document.body.classList.remove('switching');
+    npEl.classList.remove('switching');
+  },920);
+}
+
+/* —— 曲库抽屉 —— */
+function updateDrawerStatus(){
+  const s=A.store.session();
+  if(s&&s.logged){
+    const provider=s.provider==='qq'?'QQ 音乐':(s.provider==='campus'?'校园身份':'手机号');
+    drawerStatus.innerHTML='<span class="dot"></span>'+provider+' · 已连接 · '+A.util.esc(s.name);
+  }else{
+    drawerStatus.innerHTML='<span class="dot"></span>本地声景 · 登录后同步收藏与手账';
+  }
+  if(drawerAccount){
+    if(s&&s.logged){
+      drawerAccount.href='pages/profile.html';
+      drawerAccount.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8.3" r="3.5"/><path d="M4.8 20c.5-3.7 3.2-5.8 7.2-5.8s6.7 2.1 7.2 5.8"/></svg>我的声迹';
+    }else{
+      drawerAccount.href=A.ui.loginUrl();
+      drawerAccount.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="8.3" r="3.5"/><path d="M4.8 20c.5-3.7 3.2-5.8 7.2-5.8s6.7 2.1 7.2 5.8"/></svg>登录 / 我的';
+    }
+  }
+}
+function trackRowHTML(t, tag){
+  const cur=A.player.current();
+  const active=cur&&cur.id===t.id;
+  const mood=A.moods[t.emotion]||A.moods.warm;
+  return '<div class="lib-row'+(active?' current':'')+'" data-track="'+t.id+'">'+
+    '<img class="lib-cover" src="'+A.art.cover(t)+'" alt="" loading="lazy" decoding="async">'+
+    '<div class="lib-meta"><div class="lib-title">'+A.util.esc(t.title)+(tag?'<span class="lib-tag">'+A.util.esc(tag)+'</span>':'')+'</div>'+
+    '<div class="lib-sub">'+A.util.esc(t.artist)+' · '+A.util.esc(mood.label)+' · '+A.util.fmt(t.duration||0)+'</div></div>'+
+    '<span class="lib-play">'+A.icon('play')+'</span></div>';
+}
+function trackMatches(t,q){
+  if(!t) return false;
+  const mood=(A.moods[t.emotion]||{}).name||'';
+  const label=(A.moods[t.emotion]||{}).label||'';
+  return (t.title+' '+t.artist+' '+(t.album||'')+' '+(t.mood||'')+' '+(t.tags||[]).join(' ')+' '+mood+' '+label+' '+(t.intro||'')+' '+(t.id||'')).toLowerCase().includes(q);
+}
+/* 全库搜索：收藏、用户歌单、默认歌单、情绪分类、云端缓存与当前曲库。
+   同一首曲目只出现一次，但保留它来自哪里的徽标。 */
+function collectDrawerLocal(q){
+  const map=new Map();
+  const add=(t,label)=>{
+    if(!t||!t.id||!trackMatches(t,q)) return;
+    const id=String(t.id);
+    const row=map.get(id);
+    if(row){
+      if(label&&!row.labels.includes(label)) row.labels.push(label);
+    }else{
+      map.set(id,{track:t,labels:label?[label]:[]});
+    }
+  };
+  const favs=A.store.favoriteTracks?A.store.favoriteTracks():[];
+  favs.forEach(t=>add(t,'收藏'));
+  (A.store.playlists?A.store.playlists():[]).forEach(pl=>(pl.tracks||[]).forEach(t=>add(t,'歌单·'+pl.name)));
+  if(A.playlists) A.playlists.forEach(pl=>(pl.tracks||[]).forEach(t=>add(t,'歌单·'+pl.name)));
+  (A.cloudRec&&A.cloudRec.tracks?A.cloudRec.tracks:[]).forEach(t=>add(t,'云端'));
+  ['warm','cool','passion'].forEach(k=>(A.data.byMood(k)||[]).forEach(t=>add(t,'情绪·'+A.moods[k].name)));
+  (A.tracks||[]).forEach(t=>add(t,''));
+  return map;
+}
+function startDrawerCloudSearch(q){
+  drawerCloudQuery=q; drawerCloudRows=[]; drawerCloudError='';
+  if(!q||!A.access||!A.access.isMember()||!A.qq||!A.qq.ready()){ drawerCloudLoading=false; return; }
+  const seq=++drawerCloudSeq;
+  drawerCloudLoading=true;
+  A.qq.search(q).then(list=>{
+    if(seq!==drawerCloudSeq||drawerCloudQuery!==q) return;
+    drawerCloudLoading=false;
+    drawerCloudRows=(list||[]).filter(t=>t&&t.id).slice(0,12);
+    const localIds=new Set([...collectDrawerLocal(q).keys()]);
+    drawerCloudRows=drawerCloudRows.filter(t=>!localIds.has(String(t.id)));
+    if(document.body.classList.contains('drawer-open')) renderDrawer();
+  }).catch(err=>{
+    if(seq!==drawerCloudSeq||drawerCloudQuery!==q) return;
+    drawerCloudLoading=false; drawerCloudError=String((err&&err.message)||A.qq.lastError||''); 
+    if(document.body.classList.contains('drawer-open')) renderDrawer();
+  });
+}
+function renderDrawer(){
+  if(!drawerList) return;
+  const q=(drawerSearch.value||'').trim().toLowerCase();
+  let html='';
+  if(q){
+    const local=collectDrawerLocal(q);
+    const localRows=[...local.values()];
+    const localHTML=localRows.length?localRows.map(r=>trackRowHTML(r.track,r.labels[0])).join(''):'';
+    if(localRows.length){
+      html='<section class="lib-section"><div class="lib-head"><span class="lh-name">全库搜索 · 收藏 / 歌单 / 情绪</span><span class="lh-count">'+localRows.length+' 首</span></div>'+localHTML+'</section>';
+    }
+    if(A.access&&A.access.isMember()){
+      if(!A.qq||!A.qq.ready()){
+        html+='<div class="search-cloud-head"><span>QQ 音乐 · 云端结果</span><em>服务未连接</em></div><div class="lib-empty">云端曲库服务暂时不可用，稍后再试</div>';
+      }else{
+        if(drawerCloudQuery!==q && !drawerCloudLoading) startDrawerCloudSearch(q);
+        html+='<div class="search-cloud-head"><span>QQ 音乐 · 云端结果</span><em>'+(drawerCloudLoading?'搜索中':drawerCloudRows.length+' 首')+'</em></div>';
+        if(drawerCloudRows.length){
+          html+=drawerCloudRows.map(t=>trackRowHTML(t,'云端搜索')).join('').replace(/data-track="/g,'data-cloud-track="');
+        }else if(drawerCloudLoading){
+          html+='<div class="lib-empty">正在云端寻找「'+A.util.esc(q)+'」…</div>';
+        }else if(!localRows.length){
+          html+='<div class="lib-empty">没有找到「'+A.util.esc(q)+'」<br>试试「治愈」「雨」「心跳」</div>';
+        }
+      }
+    }else{
+      if(localRows.length){
+        html+='<div class="lib-empty">登录后可同时搜索 QQ 音乐云端曲库<br><a href="'+A.ui.loginUrl()+'" style="color:var(--ac)">去登录，解锁云端搜索 →</a></div>';
+      }else{
+        html+='<div class="lib-empty">本地没有找到「'+A.util.esc(q)+'」<br><a href="'+A.ui.loginUrl()+'" style="color:var(--ac)">登录后可同时搜索 QQ 音乐云端曲库 →</a></div>';
+      }
+    }
+    drawerCloudMap=new Map(drawerCloudRows.map(t=>[String(t.id),t]));
+  }else if(drawerTab==='playlist'){
+    html=A.playlists.map(pl=>{
+      const first=A.data.byId(pl.ids[0]);
+      return '<div class="lib-pl" data-pl="'+pl.id+'">'+
+        '<img class="lp-cover" src="'+A.art.cover(first)+'" alt="" loading="lazy" decoding="async">'+
+        '<div class="lp-meta"><div class="lp-name">'+A.util.esc(pl.name)+'</div>'+
+        '<div class="lp-desc">'+A.util.esc(pl.desc)+'</div><div class="lp-count">'+pl.ids.length+' 首 · '+A.moods[pl.mood].name+'</div></div>'+
+        '<span class="lp-play">'+A.icon('play')+'</span></div>';
+    }).join('');
+  }else if(drawerTab==='fav'){
+    const ids=A.store.favorites();
+    const list=A.store.favoriteTracks ? A.store.favoriteTracks() : ids.map(id=>A.data.byId(id)).filter(Boolean);
+    html='<section class="lib-section"><div class="lib-head"><span class="lh-name">我的收藏</span><span class="lh-count">'+list.length+' 首</span></div>'+
+      (list.length?list.map(trackRowHTML).join(''):'<div class="lib-empty">还没有收藏<br>在播放条点亮小心心，喜欢的声景就会留在这里</div>')+'</section>';
+  }else if(drawerTab==='cloud'){
+    if(!A.access||!A.access.isMember()){
+      html='<section class="lib-section"><div class="lib-empty">云端曲库需要登录<br><a href="'+A.ui.loginUrl()+'" style="color:var(--ac)">去登录，解锁云端推荐 →</a></div></section>';
+    }else{
+      const list=(A.cloudRec&&A.cloudRec.tracks)||[];
+      if(!list.length&&!drawerCloudLoading){
+        drawerCloudLoading=true;
+        A.cloudRec.load(false).then(()=>{drawerCloudLoading=false; if(document.body.classList.contains('drawer-open')) renderDrawer();})
+          .catch(()=>{drawerCloudLoading=false; if(document.body.classList.contains('drawer-open')) renderDrawer();});
+      }
+      const err=(A.cloudRec&&A.cloudRec.lastError)||'';
+      html='<section class="lib-section"><div class="lib-head"><span class="lh-name">云端为你</span><span class="lh-count">'+(list.length?list.length+' 首':'正在挑选')+'</span></div>'+
+        (list.length?list.map(trackRowHTML).join(''):'<div class="lib-empty">'+(err&&/登录|链接/.test(err)?'QQ 音乐登录已失效<br><span style="opacity:.7">去“我的 → 播放与动效设置”重新登录</span>':'正在按你的收藏口味挑选云端曲目…<br><span style="opacity:.7">需要 QQ 音乐服务可用</span>')+'</div>')+'</section>';
+    }
+  }else{
+    ['warm','cool','passion'].forEach(k=>{
+      const m=A.moods[k], list=A.data.byMood(k);
+      html+='<section class="lib-section"><div class="lib-head"><span class="lh-name">'+m.name+' · '+m.label+'</span><span class="lh-count">'+list.length+' 首</span></div>'+list.map(trackRowHTML).join('')+'</section>';
+    });
+  }
+  drawerList.innerHTML=html;
+  drawerList.querySelectorAll('[data-track]').forEach(row=>{
+    row.addEventListener('click',()=>{
+      A.player.playTrack(row.dataset.track,{queue:'all'});
+      if(innerWidth<=760) closeDrawer();
+    });
+  });
+  drawerList.querySelectorAll('[data-cloud-track]').forEach(row=>{
+    row.addEventListener('click',()=>{
+      const t=drawerCloudMap.get(String(row.dataset.cloudTrack));
+      if(!t) return;
+      try {
+        A.player.playExternal(t,{toast:false});
+        if(innerWidth<=760) closeDrawer();
+      } catch(e){ A.ui.toast('这首云端曲目暂时无法播放'); }
+    });
+  });
+  drawerList.querySelectorAll('[data-pl]').forEach(row=>{
+    row.addEventListener('click',()=>{
+      const pl=A.getPlaylist(row.dataset.pl);
+      if(pl&&pl.tracks.length){
+        A.player.playTrack(pl.tracks[0].id,{queue:'all'});
+        if(innerWidth<=760) closeDrawer();
+      }
+    });
+  });
+}
+function openDrawer(){
+  renderDrawer(); updateDrawerStatus();
+  drawerEl.setAttribute('aria-hidden','false');
+  document.body.classList.add('drawer-open');
+  pulseMorph(620);
+  /* 曲库不抢占焦点；搜索框保持可编辑，点击即可直接输入。 */
+  try {
+    drawerSearch.readOnly = false;
+    drawerSearch.removeAttribute('readonly');
+    drawerSearch.blur();
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  } catch(e){}
+}
+function closeDrawer(){
+  document.body.classList.remove('drawer-open');
+  drawerEl.setAttribute('aria-hidden','true');
+  try { drawerSearch.blur(); } catch(e){}
+  if(btnLibrary) btnLibrary.classList.remove('on');
+}
+function toggleDrawer(){
+  if(document.body.classList.contains('drawer-open')) closeDrawer();
+  else { if(btnLibrary) btnLibrary.classList.add('on'); openDrawer(); }
+}
+btnLibrary.addEventListener('click',toggleDrawer);
+$('drawerClose').addEventListener('click',closeDrawer);
+$('drawerVeil').addEventListener('click',closeDrawer);
+drawerSearch.addEventListener('input',()=>{
+  clearTimeout(drawerSearchTimer);
+  /* 本地结果立刻刷新；云端请求等输入稳定 220ms 再发出，避免每个字都打一次接口。 */
+  renderDrawer();
+  drawerSearchTimer=setTimeout(()=>{
+    const q=(drawerSearch.value||'').trim().toLowerCase();
+    if(q&&drawerCloudQuery!==q) startDrawerCloudSearch(q);
+  },220);
+});
+drawerSearch.removeAttribute('readonly');
+document.querySelectorAll('.drawer-tab').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    drawerTab=btn.dataset.tab;
+    document.querySelectorAll('.drawer-tab').forEach(b=>b.classList.toggle('on',b===btn));
+    renderDrawer();
+  });
+});
+
+/* —— 正在播放条交互 —— */
+function openPlayerPage(){
+  const t=A.player.current();
+  if(!t) return;
+  A.ui.go('pages/player.html?id='+encodeURIComponent(t.id)+'&autoplay=1');
+}
+npCover.addEventListener('click',openPlayerPage);
+$('npOpen').addEventListener('click',openPlayerPage);
+npPlay.addEventListener('click',()=>{ A.player.toggle(); });
+$('npPrev').addEventListener('click',()=>{ A.player.prev(); });
+$('npNext').addEventListener('click',()=>{ A.player.next(); });
+npFav.addEventListener('click',()=>{
+  const t=A.player.current(); if(!t) return;
+  const fav=A.player.toggleFav(t.id,t);
+  updateFavUI();
+  A.ui.toast(fav?'已收藏 · '+t.title:'已取消收藏');
+});
+
+/* —— 音乐事件 → 画面 / 情绪光谱 —— */
+document.addEventListener('aura:track',(e)=>{
+  const t=e.detail&&e.detail.track; if(!t) return;
+  const initial=!auraLastTrackId;
+  const changed=auraLastTrackId && auraLastTrackId!==t.id;
+  auraLastTrackId=t.id;
+  if(changed) auraManual=false;
+  applyTrackUI(t);
+  if(!auraManual) setSpectrum(SPEC_OF[t.emotion]||'gold',initial);
+  if(changed) triggerSwitchAnim(t);
+});
+document.addEventListener('aura:progress',(e)=>{
+  const d=e.detail||{};
+  updateProgressUI(d.progress||0);
+  updateLyricUI(d.progress||0);
+});
+document.addEventListener('aura:playstate',(e)=>{
+  const p=!!(e.detail&&e.detail.playing);
+  updatePlayIcon();
+  updateProgressUI(A.player.position());
+  audio.musicActive=p;
+  if(audio.ctx) audio.setPlaying();
+  if(state.playing!==p) setPlaying(p);
+});
+document.addEventListener('aura:fav',()=>{ updateFavUI(); if(document.body.classList.contains('drawer-open')) renderDrawer(); });
+document.addEventListener('aura:cloudrecs',()=>{ if(document.body.classList.contains('drawer-open')&&drawerTab==='cloud') renderDrawer(); });
+document.addEventListener('aura:session',()=>{ updateAccountUI(); updateDrawerStatus(); if(document.body.classList.contains('drawer-open')) renderDrawer(); });
+
+/* —— 手动光谱：只在当前曲目生效，下一首自动恢复情绪匹配 —— */
+segBtns.forEach(b=>{
+  b.addEventListener('click',()=>{
+    auraManual=true;
+    A.ui.toast('已手动定格 · '+SPEC_TXT[b.dataset.spec]+'（下一首将自动匹配情绪）');
+  });
+});
+
+/* —— 账号 —— */
+function updateAccountUI(){
+  const s=A.store.session();
+  if(s&&s.logged){
+    btnAccount.classList.add('logged');
+    btnAccount.href='pages/profile.html';
+    btnAccount.title='个人中心 · '+s.name;
+    btnAccount.innerHTML='<img src="'+((s.avatar||(A.store&&A.store.avatar&&A.store.avatar())||A.art.avatar(s.avatarSeed||s.name)))+'" alt="'+A.util.esc(s.name)+'"><span class="acct-dot"></span>';
+  }else{
+    btnAccount.classList.remove('logged');
+    btnAccount.href=A.ui.loginUrl();
+    btnAccount.title='登录声迹';
+    btnAccount.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8.3" r="3.5"/><path d="M4.8 20c.5-3.7 3.2-5.8 7.2-5.8s6.7 2.1 7.2 5.8"/></svg><span class="acct-dot"></span>';
+  }
+}
+
+/* —— 星核中枢 —— */
+function setCoreTab(name){
+  document.querySelectorAll('#corePanel .cp-tab').forEach(b=>b.classList.toggle('on',b.dataset.coreTab===name));
+  $('corePagesPane').hidden=name!=='pages';
+  $('coreParamsPane').hidden=name!=='params';
+}
+function openCore(tab){
+  setCoreTab(tab||'pages');
+  corePanel.classList.add('on'); corePanel.setAttribute('aria-hidden','false');
+  coreVeil.classList.add('on');
+  pulseMorph(360);
+}
+function closeCore(){
+  corePanel.classList.remove('on'); corePanel.setAttribute('aria-hidden','true');
+  coreVeil.classList.remove('on');
+}
+ccPages.addEventListener('click',()=>openCore('pages'));
+ccTune.addEventListener('click',()=>openCore('params'));
+$('coreClose').addEventListener('click',closeCore);
+coreVeil.addEventListener('click',closeCore);
+document.querySelectorAll('#corePanel .cp-tab').forEach(b=>b.addEventListener('click',()=>setCoreTab(b.dataset.coreTab)));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&corePanel.classList.contains('on')) closeCore(); });
+$('coreDrift').addEventListener('click',()=>{ $('btnDrift').click(); closeCore(); });
+$('coreReset').addEventListener('click',()=>{ $('btnReset').click(); closeCore(); });
+$('coreQuality').addEventListener('click',()=>{ $('btnQuality').click(); closeCore(); });
+$('coreTheme').addEventListener('click',()=>{ A.theme.toggle(); updateModeUI(); });
+$('coreMotion').addEventListener('click',()=>{
+  const reduced=!(A.store.motionOK());
+  A.theme.setMotion(!reduced);
+  updateModeUI();
+});
+/* 播放模式：列表 → 单曲 → 关闭，三态循环。 */
+btnRepeat.addEventListener('click',()=>{
+  const cur=A.store.player().repeat||'all';
+  const next=cur==='all'?'one':(cur==='one'?'none':'all');
+  A.store.patchPlayer({repeat:next});
+  updateModeUI();
+  A.ui.toast(next==='one'?'单曲循环':(next==='none'?'不循环 · 播完停止':'列表循环'));
+});
+btnShuffle.addEventListener('click',()=>{
+  const on=!A.store.player().shuffle;
+  A.store.patchPlayer({shuffle:on});
+  updateModeUI();
+  A.ui.toast(on?'随机播放已开启':'随机播放已关闭');
+});
+document.addEventListener('aura:theme',()=>updateModeUI());
+document.addEventListener('aura:motion',()=>updateModeUI());
+drawerSearch.addEventListener('keydown',e=>{ if(e.key==='Escape') closeDrawer(); });
+
+/* —— 启动 —— */
+/* 提前把播放器预合成背景解码好；否则最大化窗口首次进入播放器时，
+   图片层要等路由切换后才解码，第一帧容易顿一下。 */
+(function warmPlayerBackground(){
+  const warm=()=>['dark','light'].forEach(kind=>{
+    const img=new Image(); img.decoding='async';
+    img.src='assets/img/player-bg-'+kind+'-2026.webp';
+    if(img.decode) img.decode().catch(()=>{});
+  });
+  if('requestIdleCallback' in window) requestIdleCallback(warm,{timeout:1200});
+  else setTimeout(warm,500);
+})();
+updateAccountUI();
+updateDrawerStatus();
+A.player.init();
+/* 首屏从持久化状态恢复当前曲目时，player.init() 不保证再次派发 aura:track，
+   这里主动把封面、标题、情绪与播放模式同步一次，避免迷你播放器停留在占位图。 */
+try { const bootTrack=A.player.current(); if(bootTrack) applyTrackUI(bootTrack); } catch(e){}
+updateModeUI();
+updatePlayIcon();
+updateProgressUI(A.player.position());
+updateLyricUI(A.player.position());
+updateFavUI();
+setTimeout(()=>document.body.classList.add('settled'),1650);
+}
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b0e">
+<meta name="author" content="cpx">
+<title>我的歌单 · AuraMemo</title>
+<meta name="description" content="创建自己的歌单，把收藏之外的声音也收进来。">
+<link rel="icon" type="image/svg+xml" href="../assets/media/aura-mark.svg">
+<script src="../assets/js/theme-init.js?v=20261205v2"></script>
+<link rel="stylesheet" href="../assets/css/glass.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/pages.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/liquid.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/collections.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/theme-light.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/light-refine.css?v=20261205v2">
+</head>
+<body class="profile-page collection-page" data-root="../">
+
+<main class="page">
+  <div class="shell">
+    <section class="collection-hero reveal" aria-label="我的歌单">
+      <span class="ch-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.6" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.6" cy="17.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <div class="ch-copy">
+        <div class="ch-kicker">AURAMEMO · YOUR PLAYLISTS</div>
+        <h1>我的歌单</h1>
+        <p>把一首歌放进另一个语境。收藏是“我喜欢”，歌单是“我现在想这样听”。</p>
+        <div class="ch-meta"><span id="plMeta">0 个歌单 · 本机保存</span><span>·</span><span id="plTracksMeta">0 首</span></div>
+      </div>
+      <div class="ch-actions">
+        <button class="btn btn--primary btn--sm" type="button" id="plCreate">新建歌单</button>
+        <button class="btn btn--ghost btn--sm" type="button" id="plImport">导入歌单</button>
+      </div>
+    </section>
+
+    <div id="plListWrap">
+      <div class="collection-toolbar reveal">
+        <div class="ct-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6L21 21"/></svg>
+          <input id="plSearch" type="search" placeholder="搜索歌单名称" autocomplete="off">
+        </div>
+        <div class="ct-chips"><button class="ct-chip on" type="button" id="plSort" aria-label="切换歌单排序">按最近更新</button></div>
+      </div>
+      <section class="collection-panel glass reveal">
+        <div class="cp-head"><h2>歌单</h2><em id="plCount">0 个</em></div>
+        <div class="list-grid" id="plGrid"></div>
+      </section>
+    </div>
+
+    <section class="playlist-detail" id="plDetail">
+      <div class="pd-head glass">
+        <div class="pd-cover" id="pdCover"></div>
+        <div class="pd-meta">
+          <div class="pd-kicker" id="pdKicker">PLAYLIST · 歌单</div>
+          <h2 id="pdName">歌单</h2>
+          <p id="pdDesc"></p>
+          <div class="pd-actions">
+            <button class="btn btn--primary btn--sm" type="button" id="pdPlay">全部播放</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="pdAdd">＋ 添加歌曲</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="pdRename">重命名</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="pdDelete">删除歌单</button>
+          </div>
+        </div>
+        <div class="pd-tools">
+          <button class="icon-btn" type="button" id="pdBack" aria-label="返回歌单列表" title="返回歌单列表">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+          </button>
+        </div>
+      </div>
+      <section class="collection-panel glass">
+        <div class="cp-head"><h2>歌单里的声音</h2><em id="pdCount">0 首</em></div>
+        <div class="pd-tracks" id="pdTracks"></div>
+      </section>
+    </section>
+
+    <div class="faint" style="text-align:center;padding:28px 0 8px;font-size:9px;letter-spacing:.18em">
+      AURAMEMO · 作者 cpx · 1.1.19
+    </div>
+  </div>
+</main>
+
+<script src="../assets/js/aura-data.js?v=20261205v2"></script>
+<script src="../assets/js/aura-store.js?v=20261205v2"></script>
+<script src="../assets/js/aura-theme.js?v=20261205v2"></script>
+<script src="../assets/js/aura-recs.js?v=20261205v2"></script>
+<script src="../assets/js/aura-api.js?v=20261205v2"></script>
+<script src="../assets/js/aura-audio.js?v=20261205v2"></script>
+<script src="../assets/js/aura-ui.js?v=20261205v2"></script>
+<script src="../assets/js/aura-qq-login.js?v=20261205v2"></script>
+<script src="../assets/js/aura-router.js?v=20261205v2"></script>
+<script src="../assets/js/aura-player.js?v=20261205v2"></script>
+<script>
+(function () {
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const A = window.AURA;
+  const esc = A.util.esc;
+  let currentId = A.ui.param('id', '') || '';
+  let query = '';
+  let sortMode = 'recent';
+
+  A.ui.boot({ active: 'profile' });
+
+  function tracksOf(pl) { return A.store.playlistTracks(pl.id); }
+
+  function mosaic(pl, cls) {
+    const tracks = (pl.tracks || []).slice(0, 4);
+    if (!tracks.length) return '<span class="plc-fallback">' + A.icon('list') + '</span>';
+    return tracks.map((t, i) => '<img src="' + esc(t.cover || A.art.cover(t)) + '" alt="" loading="lazy" style="' + (i < 2 ? 'grid-column:auto;' : '') + '">').join('');
+  }
+
+  function playlistCard(pl) {
+    const count = (pl.tracks || []).length;
+    return '<article class="playlist-card" data-pl="' + esc(pl.id) + '" tabindex="0">' +
+      '<button class="plc-more" type="button" data-pl-menu="' + esc(pl.id) + '" aria-label="歌单操作">' + A.icon('more') + '</button>' +
+      '<div class="plc-cover" data-count="' + Math.min(count, 4) + '">' + mosaic(pl) + '</div>' +
+      '<div class="plc-meta"><div class="plc-name">' + esc(pl.name) + '</div>' +
+      '<div class="plc-desc">' + esc(pl.desc || (count ? '这组声音，慢慢听。' : '还空着，去收藏或播放器里加几首。')) + '</div>' +
+      '<div class="plc-foot"><span>' + count + ' 首</span><span class="plc-dot"></span><span>' + A.util.relTime(pl.updatedAt) + '更新</span></div></div></article>';
+  }
+
+  function sortedPlaylists(list) {
+    const copy = list.slice();
+    if (sortMode === 'name') {
+      copy.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN'));
+    } else {
+      const stamp = pl => Date.parse(pl.updatedAt || pl.createdAt || '') || 0;
+      copy.sort((a, b) => stamp(b) - stamp(a));
+    }
+    return copy;
+  }
+
+  function renderList() {
+    const all = A.store.playlists();
+    const q = query.trim().toLowerCase();
+    const list = sortedPlaylists(all.filter(pl => !q || (pl.name + ' ' + (pl.desc || '')).toLowerCase().includes(q)));
+    const totalTracks = all.reduce((n, pl) => n + (pl.tracks || []).length, 0);
+    $('#plMeta').textContent = all.length + ' 个歌单 · 本机保存';
+    $('#plTracksMeta').textContent = totalTracks + ' 首';
+    $('#plCount').textContent = list.length + ' 个';
+    if (!list.length) {
+      $('#plGrid').innerHTML = '<div class="collection-empty" style="grid-column:1/-1">' +
+        '<b>' + (all.length ? '没有匹配的歌单' : '还没有自己的歌单') + '</b>' +
+        '<p>' + (all.length ? '换个关键词试试。' : '创建第一张歌单，再把喜欢的歌收进去。') + '</p>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-create>新建歌单</button></div>';
+      $$('#plGrid [data-create]').forEach(b => b.addEventListener('click', create));
+      return;
+    }
+    $('#plGrid').innerHTML = list.map(playlistCard).join('');
+    $$('#plGrid [data-pl]').forEach(card => {
+      const go = () => openDetail(card.dataset.pl);
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('[data-pl-menu]')) return;
+        go();
+      });
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+    $$('#plGrid [data-pl-menu]').forEach(btn => btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu(btn.dataset.plMenu);
+    }));
+  }
+
+  function openDetail(id, push) {
+    const pl = A.store.playlist(id);
+    if (!pl) { A.ui.toast('歌单不存在'); return; }
+    currentId = id;
+    $('#plListWrap').style.display = 'none';
+    $('#plDetail').classList.add('open');
+    $('#pdKicker').textContent = 'PLAYLIST · ' + (pl.tracks.length ? pl.tracks.length + ' TRACKS' : 'EMPTY');
+    $('#pdName').textContent = pl.name;
+    $('#pdDesc').textContent = pl.desc || '还没有写描述。';
+    $('#pdCover').innerHTML = mosaic(pl);
+    $('#pdCover').dataset.count = String(Math.min(pl.tracks.length, 4));
+    const list = tracksOf(pl);
+    $('#pdCount').textContent = list.length + ' 首';
+    if (!list.length) {
+      $('#pdTracks').innerHTML = '<div class="pd-empty">这张歌单还空着。<br>从曲库、收藏或最近听过里挑几首放进来。' +
+        '<button class="btn btn--primary btn--sm" type="button" data-add-first>＋ 添加第一首歌</button></div>';
+      $$('#pdTracks [data-add-first]').forEach(btn => btn.addEventListener('click', () => addTracks(pl)));
+    } else {
+      $('#pdTracks').innerHTML = list.map((t, i) =>
+        '<div class="collection-track-row" data-track="' + esc(t.id) + '">' +
+        '<img class="ctr-cover" src="' + esc(A.art.cover(t)) + '" alt="" loading="lazy">' +
+        '<div class="ctr-meta"><div class="ctr-title">' + esc(t.title) + '</div>' +
+        '<div class="ctr-sub">' + esc(t.artist) + ' · ' + esc((A.moods[t.emotion] || A.moods.warm).label) + '</div></div>' +
+        '<span class="ctr-dur">' + A.util.fmt(t.duration) + '</span>' +
+        '<button class="ctr-btn" type="button" data-remove="' + esc(t.id) + '" aria-label="从歌单移除">' + A.icon('x') + '</button></div>'
+      ).join('');
+      $$('#pdTracks [data-track]').forEach(row => {
+        const t = list.find(x => x.id === row.dataset.track);
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('[data-remove]')) return;
+          playList(pl, t.id);
+        });
+        const rm = row.querySelector('[data-remove]');
+        if (rm) rm.addEventListener('click', (e) => {
+          e.stopPropagation();
+          A.store.removeFromPlaylist(pl.id, t.id);
+          A.ui.toast('已从歌单移除');
+          openDetail(pl.id);
+        });
+      });
+    }
+    if (push !== false) {
+      try { history.replaceState({ aura: 1, path: '/pages/playlists.html?id=' + encodeURIComponent(id) }, '', 'playlists.html?id=' + encodeURIComponent(id)); } catch (e) { }
+    }
+  }
+
+  function closeDetail() {
+    currentId = '';
+    $('#plDetail').classList.remove('open');
+    $('#plListWrap').style.display = '';
+    try { history.replaceState({ aura: 1, path: '/pages/playlists.html' }, '', 'playlists.html'); } catch (e) { }
+    renderList();
+  }
+
+  function playList(pl, startId) {
+    const list = tracksOf(pl);
+    if (!list.length) { A.ui.toast('歌单还是空的'); return; }
+    A.player.playQueue(list, startId || list[0].id);
+    setTimeout(() => A.ui.go(A.ui.url('pages/player.html?id=' + encodeURIComponent(startId || list[0].id) + '&autoplay=1')), 80);
+  }
+
+  function addTracks(pl) {
+    if (!pl) return;
+    A.ui.pickTracksForPlaylist(pl, {
+      onAdded: () => {
+        openDetail(pl.id, false);
+        renderList();
+      }
+    });
+  }
+
+  function create() {
+    A.ui.createPlaylistDialog({
+      onCreated: (pl) => { query = ''; $('#plSearch').value = ''; renderList(); openDetail(pl.id); }
+    });
+  }
+
+  function rename(pl) {
+    const ov = A.ui.openModal(
+      '<div class="modal-head"><h3>重命名歌单</h3><button class="icon-btn" data-close aria-label="关闭">' + A.icon('x') + '</button></div>' +
+      '<div class="field" style="margin-bottom:10px"><label>名称</label><input class="input" id="renamePlName" maxlength="24" value="' + esc(pl.name) + '"></div>' +
+      '<div class="field" style="margin-bottom:14px"><label>描述</label><input class="input" id="renamePlDesc" maxlength="80" value="' + esc(pl.desc || '') + '"></div>' +
+      '<div class="modal-actions"><button class="btn btn--ghost" data-close>取消</button><button class="btn btn--primary" id="renamePlGo">保存</button></div>'
+    );
+    ov.querySelector('#renamePlGo').addEventListener('click', () => {
+      const name = ov.querySelector('#renamePlName').value.trim();
+      const desc = ov.querySelector('#renamePlDesc').value.trim();
+      if (!name) { A.ui.toast('名称不能为空'); return; }
+      A.store.updatePlaylist(pl.id, { name, desc });
+      A.ui.closeModal();
+      A.ui.toast('歌单已更新');
+      openDetail(pl.id);
+    });
+  }
+
+  function menu(id) {
+    const pl = A.store.playlist(id);
+    if (!pl) return;
+    const ov = A.ui.openModal(
+      '<div class="modal-head"><h3>' + esc(pl.name) + '</h3><button class="icon-btn" data-close aria-label="关闭">' + A.icon('x') + '</button></div>' +
+      '<p class="muted" style="font-size:11px;line-height:1.8;margin-bottom:14px">' + (pl.tracks.length ? pl.tracks.length + ' 首 · ' + A.util.relTime(pl.updatedAt) + '更新' : '空歌单') + '</p>' +
+      '<div class="modal-actions" style="justify-content:flex-start;flex-wrap:wrap">' +
+      '<button class="btn btn--sm btn--primary" data-open>打开歌单</button>' +
+      '<button class="btn btn--sm btn--ghost" data-add>添加歌曲</button>' +
+      '<button class="btn btn--sm btn--ghost" data-rename>重命名</button>' +
+      '<button class="btn btn--sm btn--ghost" data-del style="color:#ff9a8c">删除</button></div>'
+    );
+    ov.querySelector('[data-open]').addEventListener('click', () => { A.ui.closeModal(); openDetail(id); });
+    ov.querySelector('[data-add]').addEventListener('click', () => { A.ui.closeModal(); addTracks(pl); });
+    ov.querySelector('[data-rename]').addEventListener('click', () => { A.ui.closeModal(); rename(pl); });
+    ov.querySelector('[data-del]').addEventListener('click', async () => {
+      A.ui.closeModal();
+      const ok = await A.ui.confirm({ title: '删除歌单？', message: '“' + pl.name + '”及其中 ' + pl.tracks.length + ' 首歌的整理记录会被删除，收藏不受影响。', okText: '删除', danger: true });
+      if (!ok) return;
+      A.store.deletePlaylist(id);
+      currentId = '';
+      closeDetail();
+      A.ui.toast('歌单已删除');
+    });
+  }
+
+  $('#plCreate').addEventListener('click', create);
+  $('#plImport').addEventListener('click', () => {
+    A.ui.importPlaylist({ onImported: () => { renderList(); A.ui.toast('导入完成，可在曲库或歌单里继续整理'); } });
+  });
+  $('#plSort').addEventListener('click', () => {
+    sortMode = sortMode === 'recent' ? 'name' : 'recent';
+    const btn = $('#plSort');
+    btn.textContent = sortMode === 'recent' ? '按最近更新' : '按名称排序';
+    btn.setAttribute('aria-label', sortMode === 'recent' ? '当前按最近更新，点击切换为按名称排序' : '当前按名称排序，点击切换为按最近更新');
+    renderList();
+  });
+  $('#plSearch').addEventListener('input', (e) => { query = e.target.value; renderList(); });
+  $('#pdBack').addEventListener('click', closeDetail);
+  $('#pdPlay').addEventListener('click', () => {
+    const pl = A.store.playlist(currentId);
+    if (pl) playList(pl);
+  });
+  $('#pdAdd').addEventListener('click', () => {
+    const pl = A.store.playlist(currentId);
+    if (pl) addTracks(pl);
+  });
+  $('#pdRename').addEventListener('click', () => {
+    const pl = A.store.playlist(currentId);
+    if (pl) rename(pl);
+  });
+  $('#pdDelete').addEventListener('click', async () => {
+    const pl = A.store.playlist(currentId);
+    if (!pl) return;
+    const ok = await A.ui.confirm({ title: '删除歌单？', message: '“' + pl.name + '”会被删除，收藏不受影响。', okText: '删除', danger: true });
+    if (!ok) return;
+    A.store.deletePlaylist(pl.id);
+    closeDetail();
+    A.ui.toast('歌单已删除');
+  });
+
+  renderList();
+  if (currentId) openDetail(currentId, false);
+  document.addEventListener('aura:playlists', () => {
+    if (currentId) openDetail(currentId, false);
+    renderList();
+  });
+  document.addEventListener('aura:session', renderList);
+  document.addEventListener('aura:tracks', () => { if (currentId) openDetail(currentId, false); });
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

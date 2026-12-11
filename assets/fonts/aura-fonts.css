@@ -1,0 +1,10 @@
+/* AuraMemo 本地字体：只保留拉丁子集，中文回退系统宋体/黑体。 */
+@font-face{font-family:'Marcellus';font-style:normal;font-weight:400;font-display:swap;src:url('./marcellus-400.woff2') format('woff2');}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:400;font-display:swap;src:url('./space-grotesk-400.woff2') format('woff2');}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:500;font-display:swap;src:url('./space-grotesk-500.woff2') format('woff2');}
+@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;font-display:swap;src:url('./instrument-serif-400-italic.woff2') format('woff2');}
+@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url('./instrument-serif-400.woff2') format('woff2');}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:300;font-display:swap;src:url('./barlow-300.woff2') format('woff2');}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url('./barlow-400.woff2') format('woff2');}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url('./barlow-500.woff2') format('woff2');}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url('./barlow-600.woff2') format('woff2');}

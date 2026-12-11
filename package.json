@@ -1,0 +1,17 @@
+{
+  "name": "auramemo",
+  "version": "1.1.23",
+  "private": true,
+  "description": "AuraMemo 声迹：六页情绪音乐手账 + SQLite/SMTP 本地服务",
+  "scripts": {
+    "start": "node server/server.mjs",
+    "dev": "node --watch server/server.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "^7.0.5"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
+

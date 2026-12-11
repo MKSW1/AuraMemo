@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="login-root">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b0e">
+<meta name="description" content="登录声迹 AuraMemo，让每一次心动都有回声。">
+<title>登录 · 声迹 AuraMemo</title>
+<link rel="icon" type="image/svg+xml" href="../assets/media/aura-mark.svg">
+<script src="../assets/js/theme-init.js?v=20261205v2"></script>
+<link rel="stylesheet" href="../assets/css/glass.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/pages.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/liquid.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/theme-light.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/light-refine.css?v=20261205v2">
+</head>
+<body class="login-body" data-root="../" data-mini="false">
+
+<a class="login-back" href="../index.html" data-nav>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+  返回星核
+</a>
+
+<main class="login-page">
+  <div class="login-shell">
+
+    <section class="login-hero">
+      <div class="eyebrow">AURAMEMO · 声迹 / 情绪音乐手账</div>
+      <h1 class="login-title">把情绪，<br>听成一首<em>歌</em>。<span class="thin">让每一次心动，都有回声。</span></h1>
+      <p class="login-quote">有些话不适合说出口，<br>就交给一段旋律，替我们轻轻记住。</p>
+      <div class="login-tags">
+        <span class="chip">每日情绪推荐</span>
+        <span class="chip">原创声部</span>
+        <span class="chip">音乐手账</span>
+      </div>
+      <div class="login-viz" aria-hidden="true">
+        <div class="ring r1"></div>
+        <div class="ring r2"></div>
+        <div class="ring r3"></div>
+        <div class="core">声</div>
+        <span class="caption">A SOUND THAT KNOWS YOU</span>
+      </div>
+    </section>
+
+    <section class="login-card glass glass--deep" aria-label="登录">
+      <div id="loginBody">
+        <div class="lc-head">
+          <div class="lc-head-row">
+            <h2>回到声迹</h2>
+            <span class="lc-guest-badge">云端曲库需登录</span>
+          </div>
+          <p class="lc-sub">登录后，收藏、手账与情绪曲线会跟着你走。</p>
+        </div>
+        <button class="login-guest-top" type="button" id="guestTopBtn">
+          <span class="lgt-icon" aria-hidden="true">▶</span>
+          <span><b>先不登录，逛逛内置声景</b><em>游客模式 · 云端曲库需登录后解锁</em></span>
+          <span class="lgt-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <div class="login-pane" data-pane="email">
+          <div class="email-mode" role="tablist" aria-label="邮箱登录或注册">
+            <button type="button" class="active" data-email-mode="login">登录</button>
+            <button type="button" data-email-mode="register">注册新声部</button>
+          </div>
+          <form class="login-form" id="emailForm" novalidate>
+            <div class="field">
+              <label for="email">邮箱</label>
+              <div class="input-wrap">
+                <span class="lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="5.5" width="17" height="13" rx="2.2"/><path d="M4.5 7l7.5 5.6L19.5 7"/></svg></span>
+                <input class="input" id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
+              </div>
+            </div>
+            <div class="field" id="emailNameField" hidden>
+              <label for="emailName">你的声部昵称</label>
+              <div class="input-wrap">
+                <span class="lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 19c.8-3.2 3.3-5 6.5-5s5.7 1.8 6.5 5"/></svg></span>
+                <input class="input" id="emailName" maxlength="20" autocomplete="nickname" placeholder="例如：晚风信笺">
+              </div>
+            </div>
+            <div class="field">
+              <label for="emailPassword">密码</label>
+              <div class="input-wrap">
+                <span class="lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></span>
+                <input class="input" id="emailPassword" type="password" autocomplete="current-password" placeholder="至少 8 位">
+              </div>
+            </div>
+            <div class="login-error" id="emailError"></div>
+            <label class="checkline login-agree"><input type="checkbox" id="emailAgree" checked>
+              <span>我同意将邮箱用于本机账号验证与激活邮件发送；密码只保存在本机 SQLite 数据库。</span>
+            </label>
+            <button class="btn btn--primary btn--block" type="submit" id="emailSubmit">
+              登录邮箱账号
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+            </button>
+            <div class="email-result" id="emailResult" hidden>
+              <div class="er-title" id="emailResultTitle">还差一步</div>
+              <p class="er-text" id="emailResultMsg"></p>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <a class="btn btn--sm btn--primary" id="emailActivateLink" href="#" hidden>打开激活链接</a>
+                <button class="btn btn--sm btn--ghost" type="button" id="emailResend" hidden>重新发送激活邮件</button>
+              </div>
+            </div>
+            <p class="faint" style="font-size:10px;letter-spacing:.06em;text-align:center;line-height:1.7">
+              <b style="color:var(--ac);font-weight:500">第一位注册用户自动成为管理员。</b><br>
+              没有配置 SMTP 时，页面会直接给出激活链接，不会卡住注册流程。
+            </p>
+          </form>
+        </div>
+
+        <div class="login-divider">OR</div>
+        <p class="login-guest">只想先听听内置声景？<button type="button" id="guestBtn">以游客身份进入</button></p>
+      </div>
+
+      <div class="login-resume" id="resumePanel" hidden>
+        <div class="avatar avatar--xl" id="resumeAvatar" style="margin:0 auto"></div>
+        <div class="big" id="resumeName">欢迎回来</div>
+        <p class="small" id="resumeSub">你的声迹还停在昨天的那首歌。</p>
+        <div class="acts">
+          <button class="btn btn--primary" type="button" id="resumeContinue">继续进入</button>
+          <button class="btn btn--ghost" type="button" id="switchAccount">切换账号</button>
+        </div>
+      </div>
+
+      <div class="login-connect" id="connectOverlay" aria-live="polite">
+        <div class="spinner"></div>
+        <div class="big" id="connectBig">正在连接声迹</div>
+        <div class="small" id="connectSmall">校验账号 · 同步收藏与歌单</div>
+        <div class="bar"><i id="connectBar"></i></div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="../assets/js/aura-data.js?v=20261205v2"></script>
+<script src="../assets/js/aura-store.js?v=20261205v2"></script>
+<script src="../assets/js/aura-theme.js?v=20261205v2"></script>
+<script src="../assets/js/aura-recs.js?v=20261205v2"></script>
+<script src="../assets/js/aura-api.js?v=20261205v2"></script>
+  <script src="../assets/js/aura-audio.js?v=20261205v2"></script>
+<script src="../assets/js/aura-ui.js?v=20261205v2"></script>
+  <script src="../assets/js/aura-router.js?v=20261205v2"></script>
+<script>
+(function(){
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const A = window.AURA;
+  /* 登录/注册页不承载迷你播放器；从内页路由进来时先把后台播放暂停，
+     避免出现“听得到但看不到控制栏”的隐形播放。 */
+  if (A.player && A.player.pause) A.player.pause();
+  A.ui.mountAmbient();
+  A.ui.enter();
+  A.ui.applyMood('warm', { silent: true });
+
+  const next = new URLSearchParams(location.search).get('next') || A.ui.url('pages/discover.html');
+  const go = (href) => { A.ui.go(href); };
+  const loginRedirect = (href) => {
+    showConnect('已登录 · 正在进入声迹', '把收藏、手账与情绪曲线放到你的名字下');
+    setTimeout(() => go(href), 1500);
+  };
+  const showConnect = (big, small) => {
+    $('#connectBig').textContent = big;
+    $('#connectSmall').textContent = small;
+    const ov = $('#connectOverlay');
+    ov.classList.add('on');
+    const bar = $('#connectBar');
+    bar.style.width = '8%';
+    setTimeout(() => { bar.style.width = '62%'; }, 220);
+    setTimeout(() => { bar.style.width = '100%'; }, 1050);
+  };
+
+  /* ————— 登录态回访 ————— */
+  const providerText = (s) => {
+    if (!s) return '';
+    if (s.provider === 'email') return (s.role === 'admin' ? '管理员 · 邮箱已验证' : '邮箱 · 已验证');
+    if (s.provider === 'guest') return '游客模式 · 数据只留在这台设备';
+    return '已登录';
+  };
+  function renderResume(s) {
+    const body = $('#loginBody');
+    const rp = $('#resumePanel');
+    if (!s || !s.logged) {
+      body.hidden = false;
+      rp.hidden = true;
+      return;
+    }
+    body.hidden = true;
+    rp.hidden = false;
+    $('#resumeName').textContent = '欢迎回来，' + s.name;
+    $('#resumeSub').textContent = providerText(s) + ' · 今天想听什么？';
+    const av = $('#resumeAvatar');
+    av.innerHTML = '<img src="' + A.art.avatar(s.avatarSeed || s.name) + '" alt=""><span class="online-dot"></span>';
+    $('#resumeContinue').onclick = () => loginRedirect(next);
+    $('#switchAccount').onclick = () => {
+      A.store.logout();
+      $('#loginBody').hidden = false;
+      rp.hidden = true;
+      A.ui.toast('已切换账号');
+    };
+  }
+  renderResume(A.store.session());
+  document.addEventListener('aura:session', (e) => renderResume(e.detail));
+
+  /* ————— 邮箱注册 / 登录 ————— */
+  const emailErr = $('#emailError');
+  const emailResult = $('#emailResult');
+  const emailSubmit = $('#emailSubmit');
+  const setEmailErr = (msg) => { emailErr.textContent = msg || ''; emailErr.classList.toggle('show', !!msg); };
+  let emailMode = 'login';
+  let emailBusy = false;
+
+  function setEmailMode(mode) {
+    emailMode = mode === 'register' ? 'register' : 'login';
+    $$('.email-mode button').forEach(b => b.classList.toggle('active', b.dataset.emailMode === emailMode));
+    $('#emailNameField').hidden = emailMode !== 'register';
+    $('#emailPassword').autocomplete = emailMode === 'register' ? 'new-password' : 'current-password';
+    emailSubmit.innerHTML = (emailMode === 'register' ? '注册并发送激活邮件' : '登录邮箱账号') +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>';
+    $('#emailResend').hidden = true;
+  }
+
+  function showEmailResult(title, msg, activationUrl, allowResend) {
+    emailResult.hidden = false;
+    $('#emailResultTitle').textContent = title || '还差一步';
+    $('#emailResultMsg').textContent = msg || '';
+    const link = $('#emailActivateLink');
+    if (activationUrl) {
+      link.href = activationUrl;
+      link.hidden = false;
+    } else {
+      link.hidden = true;
+    }
+    $('#emailResend').hidden = !allowResend;
+  }
+
+  $$('.email-mode button').forEach(btn => btn.addEventListener('click', () => setEmailMode(btn.dataset.emailMode)));
+  setEmailMode('login');
+
+  async function doResend() {
+    const email = $('#email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setEmailErr('请先填写注册时使用的邮箱'); return; }
+    setEmailErr('');
+    $('#emailResend').disabled = true;
+    try {
+      const r = await A.auth.resend(email);
+      showEmailResult(r.mailSent ? '激活邮件已重新发送' : '激活链接已更新',
+        r.mailSent ? '请到邮箱查收新的激活邮件；若未收到，请检查垃圾箱。' : (r.mailError || 'SMTP 未配置，可直接点击下方链接激活。'),
+        r.activationUrl || '', !r.mailSent);
+      A.ui.toast(r.mailSent ? '激活邮件已重新发送' : '已生成新的激活链接');
+    } catch (e) {
+      setEmailErr(e.message || '重发失败');
+    } finally {
+      $('#emailResend').disabled = false;
+    }
+  }
+  $('#emailResend').addEventListener('click', doResend);
+
+  $('#emailForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (emailBusy) return;
+    const email = $('#email').value.trim();
+    const password = $('#emailPassword').value;
+    const name = $('#emailName').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setEmailErr('请输入正确的邮箱地址'); return; }
+    if (!password || password.length < 8) { setEmailErr('密码至少 8 位'); return; }
+    if (emailMode === 'register' && !$('#emailAgree').checked) { setEmailErr('请先勾选同意账号验证说明'); return; }
+    if (!A.api || !A.api.HTTP) {
+      setEmailErr('请通过本地服务打开：http://127.0.0.1:8765/pages/login.html');
+      return;
+    }
+    setEmailErr('');
+    emailBusy = true;
+    emailSubmit.disabled = true;
+    const keep = emailSubmit.innerHTML;
+    emailSubmit.textContent = emailMode === 'register' ? '正在创建账号…' : '正在验证…';
+    try {
+      if (emailMode === 'register') {
+        const r = await A.auth.register({ email, password, displayName: name || email.split('@')[0] });
+        const extra = r.firstAdmin ? '你是第一位注册用户，已自动获得管理员权限。' : '账号已创建，激活后即可登录。';
+        showEmailResult(r.mailSent ? '激活邮件已发送' : (r.firstAdmin ? '管理员账号已创建' : '账号已创建'),
+          (r.mailSent ? '请到邮箱查收激活邮件，点击其中的按钮完成验证。' : (r.mailError || 'SMTP 尚未配置，可直接点击下方激活链接。')) + ' ' + extra,
+          r.activationUrl || '', !r.mailSent);
+        A.ui.toast(r.mailSent ? '激活邮件已发送' : '已生成激活链接');
+        if (r.firstAdmin) A.ui.toast('首位注册用户 · 管理员权限已生效');
+      } else {
+        const r = await A.auth.login({ email, password });
+        const s = A.store.login({
+          provider: 'email', account: r.user.email, email: r.user.email,
+          name: r.user.name, avatarSeed: r.user.avatarSeed || r.user.name.slice(0, 1),
+          serverUserId: r.user.id, role: r.user.role, status: r.user.status, sign: r.user.sign || ''
+        });
+        A.ui.applyMood('warm', { silent: true });
+        loginRedirect(next);
+        if (s.role === 'admin') A.ui.toast('管理员身份已验证');
+      }
+    } catch (err) {
+      const code = err.code || '';
+      if (code === 'UNACTIVATED') {
+        showEmailResult('账号尚未激活', err.message + ' 可以重新发送激活邮件，或直接使用下方链接。', '', true);
+        setEmailErr('邮箱还没有完成激活');
+      } else if (code === 'SMTP_NOT_CONFIGURED') {
+        setEmailErr('SMTP 未配置，请到管理员页面填写邮箱账号与授权码');
+      } else {
+        setEmailErr(err.message || '操作失败，请稍后重试');
+      }
+    } finally {
+      emailBusy = false;
+      emailSubmit.disabled = false;
+      emailSubmit.innerHTML = keep;
+    }
+  });
+
+  /* ————— 激活回跳 / 预填 ————— */
+  const qp = new URLSearchParams(location.search);
+  const activated = qp.get('activated');
+  const preEmail = qp.get('email');
+  if (preEmail) $('#email').value = preEmail;
+  if (activated === '1') {
+    A.ui.toast('邮箱已激活，请登录你的声部');
+    showEmailResult('邮箱已验证', '激活成功。现在登录，收藏、手账与听歌时长会跟着这个账号走。', '', false);
+  } else if (activated === 'already') {
+    A.ui.toast('这个邮箱已经激活过了');
+    showEmailResult('邮箱已经激活', '这个邮箱已完成验证，直接输入密码登录即可。', '', false);
+  } else if (activated === 'expired') {
+    showEmailResult('激活链接已过期', '请重新发送激活邮件，或让管理员在 SMTP 配置完成后重试。', '', true);
+  } else if (activated === '0') {
+    setEmailErr('激活链接无效或已被新邮件替换');
+    showEmailResult('激活链接无效', '如果账号已经激活，直接登录即可；如果还没激活，请填写邮箱后重新发送激活邮件。', '', true);
+  }
+
+  /* ————— 非邮箱本地会话不覆盖；邮箱会话用服务端 Cookie 校准 ————— */
+  (async () => {
+    const s = A.store.session();
+    if (s && s.logged && s.provider !== 'email' && !s.serverUserId) return;
+    const u = await A.auth.hydrate();
+    if (u) renderResume(A.store.session());
+  })();
+
+  /* ————— 游客 / 免登录试听 ————— */
+  const enterAsGuest = () => {
+    A.store.login({ provider: 'guest', account: 'guest', name: '游客声部', avatarSeed: '游' });
+    A.ui.toast('游客模式已开启 · 仅可试听内置声景');
+    setTimeout(() => go(next), 520);
+  };
+  const guestBtn = $('#guestBtn');
+  if (guestBtn) guestBtn.addEventListener('click', enterAsGuest);
+  const guestTopBtn = $('#guestTopBtn');
+  if (guestTopBtn) guestTopBtn.addEventListener('click', enterAsGuest);
+
+  /* ————— 视觉轻微视差 ————— */
+  const viz = $('.login-viz');
+  if (viz && matchMedia('(pointer:fine)').matches && A.store.motionOK()) {
+    addEventListener('pointermove', (e) => {
+      const dx = (e.clientX / innerWidth - .5) * 10;
+      const dy = (e.clientY / innerHeight - .5) * 10;
+      viz.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
+    }, { passive: true });
+  }
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="player-root" data-stage-bg="baked">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>播放 · 声迹 AuraMemo</title>
+<meta name="description" content="让万花筒替你把心事，慢慢播放。">
+<link rel="icon" type="image/svg+xml" href="../assets/media/aura-mark.svg">
+<script src="../assets/js/theme-init.js?v=20261205v2"></script>
+<link rel="stylesheet" href="../assets/css/glass.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/pages.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/liquid.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/theme-light.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/collections.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/player-2026.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/share-gate.css?v=20261205v2">
+</head>
+<body class="player-page" data-root="../" data-mini="false">
+<div class="player-stage-bg" id="stageBg" aria-hidden="true">
+  <div class="ps-glow ps-glow--rose"></div>
+  <div class="ps-glow ps-glow--wine"></div>
+  <div class="ps-rays"></div>
+  <img class="ps-wreath" src="../assets/img/star-neon.webp" alt="" aria-hidden="true">
+  <div class="ps-starfield"></div>
+  <div class="ps-petal-veil"></div>
+  <div class="ps-noise"></div>
+</div>
+<!-- 预合成背景用真实 <img>，而不是 CSS background：固定定位的 CSS
+     背景在高 DPI / 透明 Electron 窗口里会反复栅格化，实测只有 90fps；
+     换成图片层后稳定 113-116fps。 -->
+<img class="player-bg-photo player-bg-photo--dark" src="../assets/img/player-bg-dark-2026.webp" alt="" aria-hidden="true" draggable="false" decoding="async" fetchpriority="high">
+<img class="player-bg-photo player-bg-photo--light" src="../assets/img/player-bg-light-2026.webp" alt="" aria-hidden="true" draggable="false" decoding="async">
+
+<div class="share-gate" id="shareGate" hidden data-state="checking">
+  <section class="sg-card" role="dialog" aria-modal="true" aria-labelledby="sgTitle" aria-describedby="sgCopy">
+    <button class="sg-close" type="button" id="sgClose" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="sg-orb" aria-hidden="true"><i></i></div>
+    <p class="sg-kicker"><span></span> AURAMEMO · SHARED SOUND</p>
+    <h2 id="sgTitle">登录后，听见这段声迹</h2>
+    <p class="sg-copy" id="sgCopy">正在确认登录状态…</p>
+    <div class="sg-track">
+      <span class="sg-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <div>
+        <b>好友分享的单曲</b>
+        <small>登录后显示曲名、封面与歌词</small>
+      </div>
+    </div>
+    <button class="sg-primary" type="button" id="sgLogin">
+      登录并收听
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+    </button>
+    <button class="sg-ghost" type="button" id="sgBrowse">先逛逛，稍后再听</button>
+    <p class="sg-foot">登录后会自动回到这首歌</p>
+  </section>
+</div>
+
+<header class="player-nav">
+  <button class="pn-icon pn-back" type="button" id="backBtn" aria-label="返回" title="返回">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M15.5 4.8L7.6 12l7.9 7.2"/></svg>
+  </button>
+  <div class="pn-center" aria-hidden="true"><span></span><i></i><span></span></div>
+  <div class="pn-right">
+    <button class="pn-icon" type="button" id="queueJump" aria-label="播放队列" title="播放队列">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 7h11M4.5 12h11M4.5 17h7"/><path d="M16.5 15.6l3.2 2.1-3.2 2.1"/></svg>
+    </button>
+    <button class="pn-icon" type="button" id="moreBtn" aria-label="更多" title="更多">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5.6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.4" cy="12" r="1.3" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="player-stage">
+  <section class="pm-head reveal">
+    <span class="pm-kicker"><i></i>NOW PLAYING</span>
+    <h1 class="pm-title" id="piTitle">We Never</h1>
+    <p class="pm-artist" id="piArtist">SugarPro · We Never</p>
+    <div class="pm-sub">
+      <span class="pm-dot"></span>
+      <span>为你而亮</span>
+      <em>·</em>
+      <span id="pmArtistShort">SugarPro</span>
+    </div>
+    <button class="pm-heart" type="button" id="favTopBtn" aria-label="收藏" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M12 20s-7.2-4.4-7.2-9.5A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.2 3.1C19.2 15.6 12 20 12 20z"/></svg>
+    </button>
+    <div class="pm-hidden">
+      <span class="chip chip--mood" id="piMood">清冷 · 电子</span>
+      <span id="ptChip">冰蓝 · 电子</span>
+      <div id="piTags"></div>
+      <p id="piIntro">只留下这一首。让低频和回声，重新把房间填满。</p>
+      <span id="discTape">AURAMEMO · STEREO</span>
+      <span id="lyricBadge">LIVE</span>
+      <canvas id="waveCanvas" width="2" height="2" aria-hidden="true"></canvas>
+    </div>
+  </section>
+
+  <section class="flower-stage reveal" id="flowerStage" aria-label="专辑封面">
+    <div class="flower-halo"></div>
+    <svg class="flower-svg" id="flowerSvg" viewBox="0 0 400 400" aria-hidden="true"></svg>
+    <img class="star-petal" src="../assets/img/star-mandala.svg" alt="" aria-hidden="true" draggable="false"><img class="star-lace" src="../assets/img/star-neon.webp" alt="" aria-hidden="true" draggable="false">
+    <div class="flower-glow"></div>
+    <div class="star-orbit" aria-hidden="true"></div>
+    <div class="record" id="disc">
+      <div class="record-grooves"></div>
+      <img id="discCover" alt="专辑封面">
+      <div class="record-shine"></div>
+      <span class="record-rim"></span>
+    </div>
+    <span class="flower-caption" id="discLabel">AUREOLE · STEREO</span>
+  </section>
+
+  <p class="now-lyric is-empty" id="nowLyric" role="button" tabindex="0" aria-label="打开歌词">
+    <span id="nowLyricText"></span>
+  </p>
+
+  <section class="transport reveal" aria-label="播放控制">
+    <div class="tp-time"><span id="curTime">0:00</span><span id="endTime">2:42</span></div>
+    <input class="range tp-range" type="range" id="progressRange" min="0" max="162" step="0.1" value="0" aria-label="播放进度">
+    <div class="tp-row">
+      <button class="tp-chip" type="button" id="repeatBtn" aria-label="循环模式" title="循环模式">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 9.4A4.2 4.2 0 0 1 8.8 5.2h10.1"/><path d="M16.4 2.6l3.2 2.6-3.2 2.6"/><path d="M19.4 14.6a4.2 4.2 0 0 1-4.2 4.2H5.1"/><path d="M7.6 16.2L4.4 18.8l3.2 2.6"/></svg>
+        <span class="repeat-one" id="repeatOne" hidden>1</span>
+        <span class="repeat-all" id="repeatAll" hidden>∞</span>
+      </button>
+      <button class="tp-btn tp-side" type="button" id="prevBtn" aria-label="上一首" title="上一首">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6.2 5.6v12.8"/><path d="M18.2 6.3L9.2 12l9 5.7V6.3z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="tp-play" type="button" id="playBtn" aria-label="播放 / 暂停">
+        <span class="tp-play-halo" aria-hidden="true"></span>
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8.3 5.2l11.2 6.8-11.2 6.8V5.2z"/></svg>
+        <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M8.7 5.4v13.2M15.3 5.4v13.2"/></svg>
+      </button>
+      <button class="tp-btn tp-side" type="button" id="nextBtn" aria-label="下一首" title="下一首">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M17.8 5.6v12.8"/><path d="M5.8 6.3L14.8 12l-9 5.7V6.3z" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="tp-chip tp-chip--queue" type="button" id="queueInlineBtn" aria-label="播放队列" title="播放队列">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.2h8.4M4 12h6.4M4 16.8h4.6"/><circle cx="14.6" cy="17" r="2.3"/><path d="M16.9 17V8.6l3.6 1"/></svg>
+      </button>
+    </div>
+  </section>
+
+<div class="player-legacy" aria-hidden="true">
+  <button type="button" id="shuffleBtn"></button>
+  <button type="button" id="favBtn"></button>
+  <button type="button" id="shareBtn"></button>
+  <a href="diary.html" id="diaryBtn"></a>
+  <button type="button" id="qqBridgeBtn"><span id="qqBridgeText">QQ 音乐 · 未连接</span></button>
+  <input type="range" id="volumeRange" min="0" max="100" step="1" value="55">
+  <span id="queueCount">1 首</span>
+</div>
+
+<div class="player-sheet" id="moreSheet" hidden>
+  <div class="ps-veil" data-close-sheet></div>
+  <section class="ps-panel" role="dialog" aria-modal="true" aria-label="播放选项">
+    <div class="ps-handle"></div>
+    <div class="ps-head"><h3>播放选项</h3><button class="ps-close" type="button" data-close-sheet aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="ps-actions">
+      <button class="ps-action" type="button" id="shareSheetBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 10.8l7.6-3.7M8.2 13.2l7.6 3.7"/></svg>
+        <span>分享</span>
+      </button>
+      <a class="ps-action" href="diary.html" id="diarySheetBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><path d="M5 4.5h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        <span>收进手账</span>
+      </a>
+      <button class="ps-action" type="button" id="lyricsOpenBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"><path d="M5 6.5h14M5 12h10M5 17.5h7"/></svg>
+        <span>歌词</span>
+      </button>
+      <button class="ps-action" type="button" id="addPlaylistBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M4 6.6h10M4 12h10M4 17.4h6"/><path d="M17.6 13.6v6M14.6 16.6h6"/></svg>
+        <span>加入歌单</span>
+      </button>
+    </div>
+    <div class="ps-row">
+      <div class="ps-row-main"><b>随机播放</b><em>下一首从队列里任意挑选</em></div>
+      <button class="ps-toggle" type="button" id="shuffleSheetBtn" aria-label="随机播放"><span></span></button>
+    </div>
+    <div class="ps-row">
+      <div class="ps-row-main"><b>QQ 音乐</b><em id="qqBridgeTextMini">未连接 · 可在设置中填写 API</em></div>
+      <button class="ps-pill" type="button" id="qqBridgeBtnMini">连接</button>
+    </div>
+    <div class="ps-row ps-row--volume">
+      <div class="ps-row-main"><b>音量</b><em>拖动调节当前播放音量</em></div>
+      <input class="range ps-volume" type="range" id="volumeRangeMini" min="0" max="100" step="1" value="55" aria-label="音量">
+    </div>
+  </section>
+</div>
+
+<div class="player-sheet" id="queueSheet" hidden>
+  <div class="ps-veil" data-close-sheet></div>
+  <section class="ps-panel ps-panel--tall" role="dialog" aria-modal="true" aria-label="播放队列">
+    <div class="ps-handle"></div>
+    <div class="ps-head"><h3>接下来<span class="ps-count" id="queueCountText">1 首</span></h3><button class="ps-close" type="button" data-close-sheet aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="ps-queue" id="queueList"></div>
+  </section>
+</div>
+
+<div class="player-sheet" id="lyricsSheet" hidden>
+  <div class="ps-veil" data-close-sheet></div>
+  <section class="ps-panel ps-panel--tall" role="dialog" aria-modal="true" aria-label="歌词">
+    <div class="ps-handle"></div>
+    <div class="ps-head"><h3>歌词 · 这一段情绪</h3><button class="ps-close" type="button" data-close-sheet aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="ps-lyrics" id="lyricsScroll"></div>
+  </section>
+</div>
+</main>
+
+
+<script src="../assets/js/aura-data.js?v=20261205v2"></script>
+<script src="../assets/js/aura-store.js?v=20261205v2"></script>
+<script src="../assets/js/aura-theme.js?v=20261205v2"></script>
+<script src="../assets/js/aura-recs.js?v=20261205v2"></script>
+<script src="../assets/js/aura-api.js?v=20261205v2"></script>
+<script src="../assets/js/aura-audio.js?v=20261205v2"></script>
+<script src="../assets/js/aura-ui.js?v=20261205v2"></script>
+<script src="../assets/js/aura-qq-login.js?v=20261205v2"></script>
+<script src="../assets/js/aura-router.js?v=20261205v2"></script>
+<script src="../assets/js/aura-player.js?v=20261205v2"></script>
+<script>
+(function(){
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const A = window.AURA;
+  const esc = A.util.esc;
+
+  /* 同文档路由只替换 body，不会带上目标页 <html> 的属性。
+     背景预合成开关必须在这里落到当前 html 上，否则 SPA 进入时仍会
+     挂载 7 层全屏混合背景，桌面高 DPI 下帧率会被压到 60 以下。 */
+  document.documentElement.dataset.stageBg = 'baked';
+
+  A.ui.mountAmbient();
+  A.ui.enter();
+
+  /* ————— 星芒曼陀罗：用细线、星形与光束合成“Sh otput”参考的
+     几何星盘。全部是 SVG 矢量，不依赖大图，旋转只作用于整层，
+     手机/电脑都能保持清晰且不掉帧。 ————— */
+  (function buildStarlace() {
+    const svg = $('#flowerSvg');
+    if (!svg) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    /* 496 个节点逐个 append 到已挂载的 SVG，会让浏览器在路由入场时反复
+       做样式失效与布局提交。先在 DocumentFragment 里组装，最后一次挂载；
+       同时跳过 CSS 中已 display:none 的花瓣层，避免白建 164 条路径。 */
+    const frag = document.createDocumentFragment();
+    const defs = document.createElementNS(NS, 'defs');
+    defs.innerHTML =
+      '<radialGradient id="starRay" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="196">' +
+        '<stop offset="0" stop-color="#fff4f7" stop-opacity=".92"/>' +
+        '<stop offset=".18" stop-color="#ffd0de" stop-opacity=".66"/>' +
+        '<stop offset=".62" stop-color="#ff8eb3" stop-opacity=".34"/>' +
+        '<stop offset="1" stop-color="#b52b55" stop-opacity=".10"/>' +
+      '</radialGradient>' +
+      '<linearGradient id="starLine" x1="200" y1="200" x2="200" y2="8" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0" stop-color="#fff6f8" stop-opacity=".82"/>' +
+        '<stop offset=".38" stop-color="#ffb6cc" stop-opacity=".58"/>' +
+        '<stop offset=".82" stop-color="#ff6d9f" stop-opacity=".28"/>' +
+        '<stop offset="1" stop-color="#ffd3df" stop-opacity=".06"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="starCore" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="120">' +
+        '<stop offset="0" stop-color="#ffe8ef" stop-opacity=".44"/>' +
+        '<stop offset=".44" stop-color="#ff9fbe" stop-opacity=".16"/>' +
+        '<stop offset="1" stop-color="#8d1536" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="starBeam" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="198">' +
+        '<stop offset="0" stop-color="#ffd4e1" stop-opacity=".34"/>' +
+        '<stop offset=".52" stop-color="#ff8db2" stop-opacity=".11"/>' +
+        '<stop offset="1" stop-color="#ff6b9d" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<linearGradient id="starEdge" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="#ffeef3" stop-opacity=".72"/>' +
+        '<stop offset=".52" stop-color="#ff9cbb" stop-opacity=".20"/>' +
+        '<stop offset="1" stop-color="#b62e57" stop-opacity=".08"/>' +
+      '</linearGradient>' +
+      '<radialGradient id="starPetal" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="196">' +
+        '<stop offset=".08" stop-color="#fff2f6" stop-opacity=".16"/>' +
+        '<stop offset=".36" stop-color="#ffc0d3" stop-opacity=".34"/>' +
+        '<stop offset=".72" stop-color="#ff6f9f" stop-opacity=".23"/>' +
+        '<stop offset="1" stop-color="#c02c58" stop-opacity=".08"/>' +
+      '</radialGradient>' +
+      '<radialGradient id="starPetalInner" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="140">' +
+        '<stop offset=".1" stop-color="#fff4f7" stop-opacity=".2"/>' +
+        '<stop offset=".58" stop-color="#ffb2c9" stop-opacity=".18"/>' +
+        '<stop offset="1" stop-color="#ff6d9f" stop-opacity=".05"/>' +
+      '</radialGradient>';
+    frag.appendChild(defs);
+
+    const disc = document.createElementNS(NS, 'circle');
+    disc.setAttribute('cx', '200'); disc.setAttribute('cy', '200');
+    disc.setAttribute('r', '196'); disc.setAttribute('fill', 'url(#starCore)');
+    disc.setAttribute('class', 'star-core');
+    frag.appendChild(disc);
+
+    function group(name) {
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', name);
+      frag.appendChild(g);
+      return g;
+    }
+    function line(parent, r1, r2, angle, width, opacity) {
+      const el = document.createElementNS(NS, 'line');
+      el.setAttribute('x1', '200'); el.setAttribute('y1', String(200 - r1));
+      el.setAttribute('x2', '200'); el.setAttribute('y2', String(200 - r2));
+      el.setAttribute('stroke', 'url(#starRay)');
+      el.setAttribute('stroke-width', String(width));
+      el.setAttribute('opacity', String(opacity));
+      el.setAttribute('transform', 'rotate(' + angle + ' 200 200)');
+      parent.appendChild(el);
+      return el;
+    }
+
+    /* 主射线：72 根，长短交错。 */
+    const rays = group('star-rays');
+    for (let i = 0; i < 72; i++) {
+      line(rays, 30 + (i % 3) * 3, i % 6 === 0 ? 194 : 188, i * 5, i % 6 === 0 ? .9 : .52, i % 4 === 0 ? .62 : .28);
+    }
+    /* 细密射线：96 根，只在外圈出现。 */
+    const fine = group('star-fine');
+    for (let i = 0; i < 96; i++) {
+      line(fine, 96, 182 + (i % 4) * 3, i * 3.75, .34, .12 + (i % 5) * .022);
+    }
+
+    function starPath(points, outer, inner, rotate) {
+      const step = Math.PI / points;
+      let d = '';
+      for (let i = 0; i < points * 2; i++) {
+        const r = i % 2 === 0 ? outer : inner;
+        const a = -Math.PI / 2 + (rotate || 0) + i * step;
+        d += (i ? 'L' : 'M') + (200 + Math.cos(a) * r).toFixed(2) + ' ' + (200 + Math.sin(a) * r).toFixed(2);
+      }
+      return d + 'Z';
+    }
+    const stars = group('star-webs');
+    [
+      { p: 8, o: 190, i: 157, op: .58, w: .9, rot: 0 },
+      { p: 16, o: 176, i: 158, op: .34, w: .6, rot: Math.PI / 16 },
+      { p: 24, o: 144, i: 126, op: .50, w: .55, rot: Math.PI / 24 },
+      { p: 48, o: 184, i: 176, op: .18, w: .32, rot: Math.PI / 48 }
+    ].forEach(s => {
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', starPath(s.p, s.o, s.i, s.rot));
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', 'url(#starLine)');
+      p.setAttribute('stroke-width', String(s.w));
+      p.setAttribute('opacity', String(s.op));
+      stars.appendChild(p);
+    });
+
+    /* 花瓣层已由 .star-lace / .star-petal 透明纹理承担；
+       CSS 里 .star-petals{display:none}，不再生成 164 条不可见路径。 */
+
+    /* 叶脉：在花瓣中轴补一条更亮的细线，避免整片糊成粉色云。 */
+    const veins = group('star-veins');
+    for (let i = 0; i < 48; i++) {
+      const a = (i * 7.5 + 3.2) * Math.PI / 180;
+      const el = document.createElementNS(NS, 'line');
+      el.setAttribute('x1', (200 + Math.cos(a) * 58).toFixed(2));
+      el.setAttribute('y1', (200 + Math.sin(a) * 58).toFixed(2));
+      el.setAttribute('x2', (200 + Math.cos(a) * 191).toFixed(2));
+      el.setAttribute('y2', (200 + Math.sin(a) * 191).toFixed(2));
+      el.setAttribute('stroke', 'url(#starLine)');
+      el.setAttribute('stroke-width', '.28');
+      el.setAttribute('opacity', i % 3 === 0 ? '.5' : '.22');
+      veins.appendChild(el);
+    }
+
+    /* 广角光束：让整朵星盘有“夜空探照”的层。 */
+    const beams = group('star-beams');
+    for (let i = 0; i < 16; i++) {
+      const p = document.createElementNS(NS, 'path');
+      const a = (i * 22.5) * Math.PI / 180;
+      const spread = 2.2 * Math.PI / 180;
+      p.setAttribute('d', 'M200 200 L' +
+        (200 + Math.cos(a - spread) * 198).toFixed(2) + ' ' + (200 + Math.sin(a - spread) * 198).toFixed(2) +
+        ' L' + (200 + Math.cos(a + spread) * 198).toFixed(2) + ' ' + (200 + Math.sin(a + spread) * 198).toFixed(2) + 'Z');
+      p.setAttribute('fill', 'url(#starBeam)');
+      p.setAttribute('opacity', String(i % 2 ? .18 : .34));
+      beams.appendChild(p);
+    }
+
+    /* 轨道 + 星尖：参考图里最上镜的细环。 */
+    const orbits = group('star-orbits');
+    [142, 168, 190].forEach((r, i) => {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', '200'); c.setAttribute('cy', '200'); c.setAttribute('r', String(r));
+      c.setAttribute('fill', 'none');
+      c.setAttribute('stroke', 'url(#starEdge)');
+      c.setAttribute('stroke-width', i === 2 ? '1.1' : '.55');
+      c.setAttribute('stroke-dasharray', i === 1 ? '2 9' : (i === 2 ? '1 6' : '0.8 4'));
+      c.setAttribute('opacity', i === 2 ? .34 : .46);
+      orbits.appendChild(c);
+    });
+    const tips = group('star-tips');
+    for (let i = 0; i < 48; i++) {
+      const c = document.createElementNS(NS, 'circle');
+      const a = (i * 7.5) * Math.PI / 180;
+      const r = 181 + (i % 4) * 3;
+      c.setAttribute('cx', (200 + Math.cos(a) * r).toFixed(2));
+      c.setAttribute('cy', (200 + Math.sin(a) * r).toFixed(2));
+      c.setAttribute('r', i % 6 === 0 ? '1.7' : (i % 3 === 0 ? '1.1' : '.65'));
+      c.setAttribute('fill', i % 3 === 0 ? '#fff2f6' : '#ff9fbe');
+      c.setAttribute('opacity', i % 6 === 0 ? '.9' : '.48');
+      tips.appendChild(c);
+    }
+    /* 中心的内星：被唱片遮住一部分，露出的尖角正好形成星盘。 */
+    const inner = group('star-inner');
+    [6, 12, 30].forEach((p, i) => {
+      const star = document.createElementNS(NS, 'path');
+      star.setAttribute('d', starPath(p, 56 - i * 6, 39 - i * 4, i * .12));
+      star.setAttribute('fill', i === 0 ? 'url(#starCore)' : 'none');
+      star.setAttribute('stroke', 'url(#starLine)');
+      star.setAttribute('stroke-width', i === 0 ? '.75' : '.4');
+      star.setAttribute('opacity', i === 0 ? .40 : .25);
+      inner.appendChild(star);
+    });
+    /* 一次性挂载，避免 300+ 次 live DOM 插入触发反复样式失效。 */
+    svg.replaceChildren(frag);
+  })();
+
+  /* ————— 底部弹层 ————— */
+  let sheetCloseTimer = 0;
+  function closeSheets(instant) {
+    $$('.player-sheet').forEach(el => {
+      el.classList.remove('is-open');
+      if (instant) el.hidden = true;
+    });
+    document.body.classList.remove('sheet-open');
+    if (instant) return;
+    clearTimeout(sheetCloseTimer);
+    sheetCloseTimer = setTimeout(() => $$('.player-sheet').forEach(el => { if (!el.classList.contains('is-open')) el.hidden = true; }), 340);
+  }
+  function openSheet(id) {
+    const el = $('#' + id);
+    if (!el) return;
+    $$('.player-sheet').forEach(x => { if (x !== el) { x.classList.remove('is-open'); x.hidden = true; } });
+    el.hidden = false;
+    document.body.classList.add('sheet-open');
+    requestAnimationFrame(() => el.classList.add('is-open'));
+  }
+  $$('[data-close-sheet]').forEach(el => el.addEventListener('click', () => closeSheets()));
+  $('#moreBtn').addEventListener('click', () => openSheet('moreSheet'));
+  $('#lyricsOpenBtn').addEventListener('click', () => openSheet('lyricsSheet'));
+  $('#nowLyric').addEventListener('click', () => openSheet('lyricsSheet'));
+  $('#nowLyric').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSheet('lyricsSheet'); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
+
+  if (A.qqLogin) A.qqLogin.bindChip($('#qqBridgeBtn'), $('#qqBridgeText'));
+
+  /* ————— 全屏万花筒的轻微视差 ————— */
+  const stage = $('#stageBg');
+  let parallaxRaf = 0;
+  window.addEventListener('pointermove', (e) => {
+    if (!stage) return;
+    const mx = (e.clientX / window.innerWidth - .5) * 26;
+    const my = (e.clientY / window.innerHeight - .5) * 18;
+    if (parallaxRaf) return;
+    parallaxRaf = requestAnimationFrame(() => {
+      stage.style.setProperty('--mx', mx.toFixed(1) + 'px');
+      stage.style.setProperty('--my', my.toFixed(1) + 'px');
+      parallaxRaf = 0;
+    });
+  }, { passive: true });
+
+  /* 桌面分栏后，全屏背景射线的圆心要跟着右侧星盘，而不是固定在视口中心。 */
+  let rayRaf = 0;
+  function syncRayCenter() {
+    if (rayRaf) return;
+    rayRaf = requestAnimationFrame(() => {
+      rayRaf = 0;
+      const el = $('#flowerStage');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const root = document.documentElement;
+      root.style.setProperty('--ray-x', Math.round(r.left + r.width / 2) + 'px');
+      root.style.setProperty('--ray-y', Math.round(r.top + r.height / 2) + 'px');
+    });
+  }
+  syncRayCenter();
+  window.addEventListener('resize', syncRayCenter, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(syncRayCenter, 120), { passive: true });
+
+  let seeking = false;
+  let currentLyric = -1;
+
+  /* ————— 顶栏 ————— */
+  $('#backBtn').addEventListener('click', () => {
+    /* 同文档路由时 document.referrer 仍是整个 App 首次打开的来源，
+       不能代表当前上一页；A.router.previous 才是真实入口。 */
+    const routedFrom = A.router && A.router.active ? A.router.previous : null;
+    if (routedFrom && history.length > 1) { history.back(); return; }
+    if (document.referrer && /\/pages\/|index\.html/.test(document.referrer)) history.back();
+    else A.ui.go(A.ui.url('pages/discover.html'));
+  });
+  $('#queueJump').addEventListener('click', () => openSheet('queueSheet'));
+  if ($('#queueInlineBtn')) $('#queueInlineBtn').addEventListener('click', () => openSheet('queueSheet'));
+
+  /* 网络封面偶尔会 404：先退到歌手头像，再退到本地星核封面，
+     任何情况下唱片中心都不会空白。 */
+  const discImg = $('#discCover');
+  if (discImg) {
+    discImg.addEventListener('error', function () {
+      const t = A.player.current();
+      if (!t) return;
+      if (this.dataset.fb !== '1' && t.coverFallback) {
+        this.dataset.fb = '1';
+        this.src = t.coverFallback;
+        return;
+      }
+      if (this.dataset.fb !== '2') {
+        this.dataset.fb = '2';
+        this.src = A.art.cover(Object.assign({}, t, { cover: '', coverFallback: '' }));
+      }
+    });
+  }
+
+  /* ————— 渲染当前曲目 ————— */
+  function renderTrack(t) {
+    if (!t) return;
+    const m = A.moods[t.emotion] || A.moods.warm;
+    const tags = Array.isArray(t.tags) ? t.tags : [];
+    A.ui.applyMood(t.emotion);
+    $('#ptChip').textContent = m.name + ' · ' + m.label;
+    $('#piMood').textContent = m.label;
+    $('#piTitle').textContent = t.title;
+    $('#piArtist').textContent = (t.artist || '未知艺术家') + ' · ' + (t.album || '未知专辑');
+    $('#pmArtistShort').textContent = (t.artist || 'AURA').split(/[&、,，/]/)[0].trim() || 'AURA';
+    const stage = $('#flowerStage');
+    if (stage) { stage.classList.remove('track-in'); void stage.offsetWidth; stage.classList.add('track-in'); }
+    $('#piIntro').textContent = t.intro || '让这一刻，慢慢落进声音里。';
+    $('#piTags').innerHTML = tags.map(x => '<span class="tag">#' + esc(x) + '</span>').join('') +
+      '<span class="tag">' + A.util.fmt(t.duration) + '</span><span class="tag">' + (t.bpm || 80) + ' BPM</span>';
+    $('#discCover').dataset.fb = '';
+    $('#discCover').src = A.art.cover(t);
+    $('#discLabel').textContent = (t.artist || 'AUREOLE').toUpperCase() + ' · STEREO';
+    $('#discTape').textContent = (t.artist || 'AURAMEMO').toUpperCase() + ' · STEREO';
+    document.title = t.title + ' · 声迹 AuraMemo';
+    /* 先更新进度、时长和播放控件，再渲染歌词/队列这类长列表。
+       这样即使某首歌的歌词字段或队列数据异常，时间条和播放键也不会
+       被后面的渲染中断，避免再次出现“封面换了、时间停在 0:00”。 */
+    updateProgress(A.player.position());
+    updateFav();
+    updatePlayIcon();
+    updateRepeat();
+    try { renderLyrics(t); } catch (err) { console.warn('[AuraMemo] 歌词渲染失败', err); }
+    try { renderQueue(t); } catch (err) { console.warn('[AuraMemo] 队列渲染失败', err); }
+  }
+
+  /* ————— 播放状态 ————— */
+  function updatePlayIcon() {
+    const p = A.player.playing();
+    $('#playIcon').classList.toggle('hidden', p);
+    $('#pauseIcon').classList.toggle('hidden', !p);
+    $('#disc').classList.toggle('playing', p);
+    document.body.classList.toggle('is-playing', p);
+    $('#playBtn').classList.toggle('is-playing', p);
+    $('#playBtn').setAttribute('aria-label', p ? '暂停' : '播放');
+    $('#lyricBadge').textContent = p ? 'LIVE' : 'PAUSED';
+  }
+
+  /* ————— 进度 ————— */
+  function updateProgress(p) {
+    const t = A.player.current();
+    if (!t) return;
+    p = Number.isFinite(Number(p)) ? Math.max(0, Number(p)) : 0;
+    const range = $('#progressRange');
+    if (parseFloat(range.max) !== t.duration) {
+      range.max = t.duration;
+      $('#endTime').textContent = A.util.fmt(t.duration);
+    }
+    if (!seeking) {
+      range.value = Math.min(p, t.duration);
+      range.style.setProperty('--p', (Math.min(1, p / t.duration) * 100) + '%');
+      $('#curTime').textContent = A.util.fmt(p);
+    }
+    const lyr = A.data.lyricAt(t, p);
+    const idx = lyr.index;
+    const nowText = $('#nowLyricText');
+    const now = $('#nowLyric');
+    if (nowText) {
+      const nextText = lyr.text || '';
+      if (now) now.classList.toggle('is-empty', !nextText);
+      if (nowText.textContent !== nextText) {
+        nowText.textContent = nextText;
+        if (now && nextText) {
+          now.classList.add('is-changing');
+          setTimeout(() => now.classList.remove('is-changing'), 140);
+        }
+      }
+    }
+    if (idx !== currentLyric) {
+      currentLyric = idx;
+      $$('.lyric-line').forEach((el, i) => {
+        el.classList.toggle('active', i === idx);
+        el.classList.toggle('near', Math.abs(i - idx) === 1);
+      });
+      const active = $('.lyric-line.active');
+      const wrap = $('#lyricsScroll');
+      if (active && wrap) {
+        const top = active.offsetTop - wrap.clientHeight / 2 + active.offsetHeight / 2;
+        wrap.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }
+    }
+  }
+
+  /* ————— 歌词 ————— */
+  function renderLyrics(t) {
+    currentLyric = -1;
+    const now = $('#nowLyric');
+    const nowText = $('#nowLyricText');
+    if (nowText) nowText.textContent = '';
+    if (now) now.classList.add('is-empty');
+    const times = A.data.lyricTimes(t) || [];
+    $('#lyricsScroll').innerHTML = times.map((l, i) =>
+      '<div class="lyric-line" data-index="' + i + '" data-time="' + l.t.toFixed(2) + '">' + esc(l.text) + '</div>'
+    ).join('') || '<div class="faint" style="padding:30px;text-align:center;font-size:12px">这首歌还没有歌词，先听一会儿。</div>';
+    $$('#lyricsScroll .lyric-line').forEach(line => {
+      line.addEventListener('click', () => {
+        A.player.seek(parseFloat(line.dataset.time));
+        if (!A.player.playing()) A.player.play();
+        updateProgress(parseFloat(line.dataset.time));
+      });
+    });
+    updateProgress(A.player.position());
+  }
+
+  /* ————— 队列 ————— */
+  function renderQueue(t) {
+    const cur = t || A.player.current();
+    const list = A.tracks;
+    $('#queueCount').textContent = list.length + ' 首';
+    const qc = $('#queueCountText'); if (qc) qc.textContent = list.length + ' 首';
+    $('#queueList').innerHTML = list.map((x, i) => {
+      const isCur = cur && cur.id === x.id;
+      return '<div class="track-row' + (isCur ? ' is-current' : '') + '" data-qid="' + x.id + '">' +
+        '<span class="faint" style="width:18px;font-family:var(--font-display);font-size:12px">' + (isCur ? '▶' : String(i + 1).padStart(2, '0')) + '</span>' +
+        '<img class="tr-cover" src="' + A.art.cover(x) + '" alt="" loading="lazy">' +
+        '<div class="tr-meta"><div class="tr-title">' + esc(x.title) + '</div><div class="tr-sub">' + esc(x.artist) + ' · ' + (A.moods[x.emotion] || A.moods.warm).label + '</div></div>' +
+        '<span class="tr-dur">' + A.util.fmt(x.duration) + '</span></div>';
+    }).join('');
+    $$('#queueList [data-qid]').forEach(row => {
+      row.addEventListener('click', () => {
+        A.player.playTrack(row.dataset.qid, { queue: 'all' });
+      });
+    });
+  }
+
+  /* ————— 收藏 / 循环 ————— */
+  function updateFav() {
+    const t = A.player.current();
+    if (!t) return;
+    const on = A.player.isFav(t.id);
+    $('#favBtn').classList.toggle('on', on);
+    $('#favBtn').setAttribute('aria-label', on ? '取消收藏' : '收藏');
+    const top = $('#favTopBtn');
+    if (top) {
+      top.classList.toggle('on', on);
+      top.setAttribute('aria-label', on ? '取消收藏' : '收藏');
+      top.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  function updateRepeat() {
+    const mode = A.player.repeat();
+    const btn = $('#repeatBtn');
+    const oneBadge = $('#repeatOne');
+    const allBadge = $('#repeatAll');
+    const labels = { all: '列表循环', one: '单曲循环', none: '顺序播放' };
+    btn.classList.toggle('on', mode !== 'none');
+    btn.dataset.mode = mode;
+    btn.title = labels[mode] || '循环模式';
+    btn.setAttribute('aria-label', labels[mode] || '循环模式');
+    btn.setAttribute('aria-pressed', mode !== 'none' ? 'true' : 'false');
+    /* hidden 属性必须显式压过 .repeat-one/.repeat-all 的 display:grid，
+       否则即使切到列表循环，“1”徽标也会一直留在按钮上。 */
+    if (oneBadge) oneBadge.hidden = mode !== 'one';
+    if (allBadge) allBadge.hidden = mode !== 'all';
+    $('#shuffleBtn').classList.toggle('on', A.player.shuffle());
+    const sh = $('#shuffleSheetBtn'); if (sh) { sh.classList.toggle('on', A.player.shuffle()); sh.setAttribute('aria-pressed', A.player.shuffle() ? 'true' : 'false'); }
+  }
+
+  document.addEventListener('aura:repeat', updateRepeat);
+
+  /* ————— 控件 ————— */
+  $('#playBtn').addEventListener('click', () => A.player.toggle());
+  $('#prevBtn').addEventListener('click', () => A.player.prev());
+  $('#nextBtn').addEventListener('click', () => A.player.next());
+  $('#shuffleBtn').addEventListener('click', () => { A.player.toggleShuffle(); updateRepeat(); });
+  $('#repeatBtn').addEventListener('click', () => {
+    const m = A.player.toggleRepeat();
+    updateRepeat();
+    A.ui.toast(m === 'one' ? '单曲循环 · 让这一刻再久一点' : (m === 'none' ? '顺序播放 · 下一首继续' : '列表循环 · 一整段情绪'));
+  });
+  function toggleFav() {
+    const t = A.player.current(); if (!t) return;
+    const on = A.player.toggleFav(t.id, t);
+    updateFav();
+    A.ui.toast(on ? '已收藏 · ' + t.title : '已取消收藏');
+  }
+  $('#favBtn').addEventListener('click', toggleFav);
+  if ($('#favTopBtn')) $('#favTopBtn').addEventListener('click', toggleFav);
+  $('#addPlaylistBtn').addEventListener('click', () => {
+    const t = A.player.current();
+    if (!t) { A.ui.toast('先选一首正在播放的歌'); return; }
+    A.ui.addToPlaylist(t);
+  });
+  $('#shareBtn').addEventListener('click', async () => {
+    const t = A.player.current(); if (!t) return;
+    const url = location.origin + location.pathname + '?id=' + encodeURIComponent(t.id);
+    try { await navigator.clipboard.writeText(url); A.ui.toast('链接已复制 · 把这段情绪分享出去'); }
+    catch (e) { A.ui.toast('分享链接：' + url); }
+  });
+  $('#diaryBtn').addEventListener('click', (e) => {
+    e.preventDefault();
+    const t = A.player.current();
+    A.ui.go(A.ui.url('pages/diary.html?track=' + encodeURIComponent(t ? t.id : A.data.defaultTrackId)));
+  });
+
+  $('#progressRange').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    seeking = true;
+    e.target.style.setProperty('--p', (v / parseFloat(e.target.max) * 100) + '%');
+    $('#curTime').textContent = A.util.fmt(v);
+  });
+  $('#progressRange').addEventListener('change', (e) => {
+    const v = parseFloat(e.target.value);
+    A.player.seek(v);
+    seeking = false;
+    updateProgress(v);
+  });
+  const vol = $('#volumeRange');
+  const volMini = $('#volumeRangeMini');
+  /* bindRange 会在绑定瞬间用 HTML 里的 value="55" 回调一次；如果直接接
+     setVolume，就会把上次缓存的音量冲回 55。这里用 armed 标记跳过首次
+     回调，只认用户真正拖动。 */
+  let volArmed = false;
+  let miniArmed = false;
+  A.ui.bindRange(vol, (v) => { if (volArmed) A.player.setVolume(v / 100); });
+  if (volMini) {
+    A.ui.bindRange(volMini, (v) => {
+      if (!miniArmed) return;
+      A.player.setVolume(v / 100);
+      vol.value = v;
+      vol.style.setProperty('--p', v + '%');
+    });
+  }
+  function syncVolumeUI() {
+    const pct = Math.round(A.player.volume() * 100);
+    vol.value = pct;
+    vol.style.setProperty('--p', pct + '%');
+    if (volMini) {
+      volMini.value = pct;
+      volMini.style.setProperty('--p', pct + '%');
+    }
+  }
+  syncVolumeUI();
+  volArmed = true;
+  miniArmed = true;
+  A.player.whenReady(syncVolumeUI);
+  document.addEventListener('aura:volume', syncVolumeUI);
+  vol.addEventListener('input', () => {
+    if (volMini) {
+      volMini.value = vol.value;
+      volMini.style.setProperty('--p', vol.value + '%');
+    }
+  });
+  $('#shuffleSheetBtn').addEventListener('click', () => { A.player.toggleShuffle(); updateRepeat(); });
+  $('#shareSheetBtn').addEventListener('click', () => $('#shareBtn').click());
+  $('#diarySheetBtn').addEventListener('click', (e) => {
+    e.preventDefault();
+    const t = A.player.current();
+    A.ui.go(A.ui.url('pages/diary.html?track=' + encodeURIComponent(t ? t.id : A.data.defaultTrackId)));
+  });
+  const qqMini = $('#qqBridgeBtnMini');
+  if (qqMini) {
+    qqMini.addEventListener('click', () => $('#qqBridgeBtn').click());
+    const textMini = $('#qqBridgeTextMini');
+    const syncQq = () => {
+      const ready = $('#qqBridgeBtn').dataset.state === 'ready';
+      qqMini.dataset.state = ready ? 'ready' : 'off';
+      qqMini.textContent = ready ? '已连接' : '连接';
+      if (textMini) textMini.textContent = ready ? '已连接 · 可搜索云端曲库' : '未连接 · 可在设置中填写 API';
+    };
+    const mo = new MutationObserver(syncQq);
+    mo.observe($('#qqBridgeBtn'), { attributes: true, attributeFilter: ['data-state'] });
+    syncQq();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, textarea, select')) return;
+    if (e.code === 'Space') { e.preventDefault(); A.player.toggle(); }
+    if (e.code === 'ArrowRight') { e.preventDefault(); A.player.seek(A.player.position() + 8); }
+    if (e.code === 'ArrowLeft') { e.preventDefault(); A.player.seek(Math.max(0, A.player.position() - 8)); }
+  });
+
+  /* ————— 音频事件 ————— */
+  document.addEventListener('aura:track', (e) => { renderTrack(e.detail.track); });
+  document.addEventListener('aura:progress', (e) => { updateProgress(e.detail.progress || 0); });
+  document.addEventListener('aura:playstate', () => { updatePlayIcon(); updateFav(); updateProgress(A.player.position()); });
+  document.addEventListener('aura:trackmeta', () => { updateProgress(A.player.position()); });
+  document.addEventListener('aura:fav', updateFav);
+  document.addEventListener('aura:tracks', () => { const t = A.player.current(); if (t) renderTrack(t); });
+
+  /* ————— 频谱 · 极简分段（参考“简约频谱”的白细条语言） ————— */
+  const canvas = $('#waveCanvas');
+  const c2d = canvas ? canvas.getContext('2d', { alpha: true, desynchronized: true }) : null;
+  const specStyle = getComputedStyle(document.body);
+  const specTop = specStyle.getPropertyValue('--spec-top').trim() || '#ffffff';
+  const specMid = specStyle.getPropertyValue('--spec-mid').trim() || '#ffe0ee';
+  const specLow = specStyle.getPropertyValue('--spec-low').trim() || '#ff9ecf';
+  const specState = {
+    w: 0, h: 0, dpr: 1, n: 0, pitch: 0, barW: 0,
+    bands: null, smooth: null, peaks: null, grad: null,
+    last: 0, lastRender: 0, ro: null
+  };
+  let specRaf = 0;
+
+  function buildSpecGradient() {
+    if (!c2d || !specState.h) return;
+    const g = c2d.createLinearGradient(0, specState.h, 0, 0);
+    g.addColorStop(0, specLow);
+    g.addColorStop(.46, specMid);
+    g.addColorStop(1, specTop);
+    specState.grad = g;
+  }
+
+  function drawIdleSpectrum() {
+    if (!c2d || !specState.w || !specState.h) return;
+    const { w, h, n } = specState;
+    if (!n) return;
+    c2d.clearRect(0, 0, w, h);
+    if (!specState.grad) buildSpecGradient();
+    c2d.fillStyle = specState.grad;
+    const base = h - 2;
+    const maxH = h - 8;
+    const pitch = w / n;
+    const gap = Math.min(3.4, Math.max(1.8, pitch * .38));
+    const bw = Math.max(1.2, pitch - gap);
+    for (let i = 0; i < n; i++) {
+      const phase = Math.sin(Math.PI * (i + .5) / n);
+      const v = .10 + .15 * Math.pow(phase, .62) + .035 * Math.pow(Math.sin(i * 1.7 + .8), 2);
+      const bh = Math.max(1.8, v * maxH);
+      const x = i * pitch + (pitch - bw) * .5;
+      c2d.globalAlpha = .34 + .26 * phase;
+      c2d.fillRect(x, base - bh, bw, bh);
+    }
+    c2d.globalAlpha = 1;
+    c2d.fillStyle = 'rgba(255,255,255,.20)';
+    c2d.fillRect(0, base, w, 1);
+  }
+
+  function resizeCanvas() {
+    if (!canvas || !c2d) return;
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dpr = Math.min(devicePixelRatio || 1, (A.device && A.device.dprCap) || 1.5);
+    const pw = Math.max(1, Math.round(r.width * dpr));
+    const ph = Math.max(1, Math.round(r.height * dpr));
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const widthChanged = Math.abs(specState.w - r.width) > .5 || Math.abs(specState.h - r.height) > .5;
+    specState.w = r.width;
+    specState.h = r.height;
+    specState.pitch = r.width / Math.max(1, specState.n || 1);
+    const n = Math.max(34, Math.min(88, Math.round(r.width / 9.2 * ((A.device && A.device.particle) || 1))));
+    specState.frameBudget = (A.device && A.device.frameBudget) ||
+      (A.device && A.device.tier === 'low' ? 32 : (A.device && A.device.tier === 'mid' ? 24 : 16));
+    if (n !== specState.n || !specState.bands) {
+      specState.n = n;
+      specState.bands = new Float32Array(n);
+      specState.smooth = new Float32Array(n);
+      specState.peaks = new Float32Array(n);
+      specState.pitch = r.width / n;
+      specState.barW = Math.max(1.2, specState.pitch - Math.min(3.4, Math.max(1.8, specState.pitch * .38)));
+    }
+    if (widthChanged || !specState.grad) buildSpecGradient();
+    if (!A.player.playing() || document.hidden) drawIdleSpectrum();
+  }
+
+  function collectBands() {
+    if (!specState.bands) return null;
+    if (A.audio && typeof A.audio.bandsInto === 'function') {
+      A.audio.bandsInto(specState.n, specState.bands);
+    } else if (A.audio && typeof A.audio.bands === 'function') {
+      const src = A.audio.bands(specState.n);
+      for (let i = 0; i < specState.n; i++) specState.bands[i] = src[i] || 0;
+    } else {
+      specState.bands.fill(0);
+    }
+    return specState.bands;
+  }
+
+  function drawSpectrumFrame(ts) {
+    specRaf = 0;
+    if (!canvas || !c2d) return;
+    if (document.hidden || !A.player.playing()) return;
+    /* 30fps 足够表现频谱律动，避免 60/120Hz 无意义的重复绘制 */
+    if (ts - specState.lastRender < (specState.frameBudget || 16)) {
+      specRaf = requestAnimationFrame(drawSpectrumFrame);
+      return;
+    }
+    const dt = specState.lastRender ? Math.min((ts - specState.lastRender) / 1000, .05) : .033;
+    specState.lastRender = ts;
+    const bands = collectBands();
+    if (!bands || !specState.smooth) {
+      specRaf = requestAnimationFrame(drawSpectrumFrame);
+      return;
+    }
+    const { w, h, n } = specState;
+    c2d.clearRect(0, 0, w, h);
+    if (!specState.grad) buildSpecGradient();
+    c2d.fillStyle = specState.grad;
+    const base = h - 2;
+    const maxH = h - 8;
+    const pitch = w / n;
+    const bw = specState.barW;
+    const attack = 1 - Math.exp(-dt * 34);
+    const release = 1 - Math.exp(-dt * 9);
+    const peakFall = dt * .17;
+    for (let i = 0; i < n; i++) {
+      const target = Math.pow(Math.max(0, Math.min(1, bands[i] || 0)), .78);
+      const prev = specState.smooth[i];
+      specState.smooth[i] = target > prev ? prev + (target - prev) * attack : prev + (target - prev) * release;
+      const v = specState.smooth[i];
+      const peak = Math.max(v, specState.peaks[i] - peakFall);
+      specState.peaks[i] = peak;
+      const phase = Math.sin(Math.PI * (i + .5) / n);
+      const x = i * pitch + (pitch - bw) * .5;
+      const bh = Math.max(1.5, v * maxH);
+      c2d.globalAlpha = .58 + .34 * phase;
+      c2d.fillRect(x, base - bh, bw, bh);
+      /* 细腻的峰值点，暂停时会自然落回 */
+      if (peak > .03) {
+        c2d.globalAlpha = .42 + .30 * phase;
+        c2d.fillStyle = 'rgba(255,255,255,.70)';
+        c2d.fillRect(x, Math.max(1, base - peak * maxH - 2), bw, 1);
+        c2d.fillStyle = specState.grad;
+      }
+    }
+    c2d.globalAlpha = 1;
+    c2d.fillStyle = 'rgba(255,255,255,.20)';
+    c2d.fillRect(0, base, w, 1);
+    specRaf = requestAnimationFrame(drawSpectrumFrame);
+  }
+
+  function startSpectrum() {
+    if (specRaf || document.hidden || !A.player.playing()) return;
+    specState.lastRender = 0;
+    specRaf = requestAnimationFrame(drawSpectrumFrame);
+  }
+  function stopSpectrum() {
+    if (specRaf) cancelAnimationFrame(specRaf);
+    specRaf = 0;
+  }
+  function syncSpectrum() {
+    if (A.player.playing() && !document.hidden) startSpectrum();
+    else { stopSpectrum(); drawIdleSpectrum(); }
+  }
+
+  resizeCanvas();
+  addEventListener('resize', resizeCanvas, { passive: true });
+  if (canvas && 'ResizeObserver' in window) {
+    specState.ro = new ResizeObserver(resizeCanvas);
+    specState.ro.observe(canvas);
+  }
+  document.addEventListener('aura:playstate', syncSpectrum);
+  function handlePageVisibility() {
+    document.body.classList.toggle('is-page-hidden', document.hidden);
+    syncSpectrum();
+  }
+  document.addEventListener('visibilitychange', handlePageVisibility);
+  handlePageVisibility();
+  syncSpectrum();
+
+
+  /* ————— 启动与分享门禁 —————
+     带 ?id= 的链接是“分享链接”：先确认登录，未登录只弹小窗，不加载音频；
+     已登录才 init 播放器并解析对应曲目。普通进入仍按原逻辑立即启动。 */
+  const shareParams = new URLSearchParams(location.search);
+  const requestedId = shareParams.get('id');
+  /* 站内路由进入播放器时，router 会在 history.state 打 internalPlayer 标记。
+     这类进入不应该再走“好友分享链接”的登录门禁——站内点自己的歌被藏起来
+     等 auth/cloud，正是进入播放器“卡半天”的主要来源。外部分享链接没有该
+     标记，仍然完整走门禁。 */
+  const internalEntry = !!(history.state && history.state.internalPlayer);
+  const shareId = internalEntry ? null : requestedId;
+  const shareGate = $('#shareGate');
+  let playerStarted = false;
+
+  function setShareGate(state) {
+    if (!shareGate) return;
+    shareGate.dataset.state = state;
+    shareGate.hidden = false;
+    document.body.classList.add('is-share-link');
+    const copy = $('#sgCopy');
+    if (copy) {
+      copy.textContent = state === 'checking'
+        ? '正在确认登录状态…'
+        : state === 'leaving'
+          ? '登录状态已确认，正在为你打开这首歌…'
+          : '好友把这首歌分享给你。登录后即可直接播放，并同步收藏、歌单与上次听到的位置。';
+    }
+    if (state === 'login') setTimeout(() => { try { $('#sgLogin').focus(); } catch (e) { } }, 120);
+  }
+
+  function leaveShareGate() {
+    const href = A.ui.url('pages/discover.html');
+    try { A.ui.go(href); } catch (e) { location.href = href; }
+  }
+
+  if (shareGate) {
+    $('#sgClose').addEventListener('click', leaveShareGate);
+    $('#sgBrowse').addEventListener('click', leaveShareGate);
+    $('#sgLogin').addEventListener('click', () => {
+      const file = (location.pathname.split('/').pop() || 'player.html') + location.search;
+      location.href = A.ui.loginUrl(file);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !shareGate.hidden && shareGate.dataset.state === 'login') leaveShareGate();
+    });
+  }
+
+  function startPlayer() {
+    if (playerStarted) return;
+    playerStarted = true;
+    A.player.init();
+    A.ui.reveal();
+    document.body.classList.add('stage-in');
+    A.player.whenReady(bootPage);
+  }
+
+  async function bootPage() {
+    const initialId = requestedId;
+    let initial = null;
+    if (initialId) {
+      if (!internalEntry && A.qq && A.qq.resolveShare) {
+        try { initial = await A.qq.resolveShare(initialId); } catch (e) { initial = null; }
+      }
+      if (!initial) initial = A.data.byId(initialId) || (A.qq && A.qq.cached(initialId));
+      /* 首页卡片可能来自最近播放/歌单快照，重启后不在 A.tracks 或 QQ
+         会话缓存里；复用播放器的完整查找链，避免“打开了播放器却没歌”。 */
+      if (!initial && A.player.findTrack) initial = A.player.findTrack(initialId);
+    }
+    initial = initial || A.player.current() || A.tracks[0];
+    if (initial && initial.id !== (A.player.current() && A.player.current().id)) {
+      /* URL 指定了另一首歌时切到该曲，但不强行暂停正在播放的音乐；
+         是否继续播放沿用当前状态，避免打开一个带 ?id= 的播放页就静音。 */
+      A.player.playTrack(initial.id, { play: A.player.playing(), toast: false });
+    } else if (initialId && !initial) {
+      A.ui.toast('这首分享曲目暂时不可用');
+    }
+    renderTrack(A.player.current());
+    updatePlayIcon();
+    updateProgress(A.player.position());
+    updateRepeat();
+    updateFav();
+    syncSpectrum();
+
+    /* 从发现/手账/社区点歌进入时，沿用同源用户手势，自动续播；
+       若浏览器策略仍然拦截，则保留暂停态，不会出现无声“假播放”。 */
+    const autoStart = shareParams.get('autoplay') === '1';
+    if (autoStart) {
+      setTimeout(() => {
+        if (!A.player.playing()) A.player.toggle();
+        /* 跨页路由时 A.player 的 playing 可能已经置 true，但 <audio> 还在
+           等地址刷新或被导航打断。这里只把“状态在播放、元素实际暂停”的
+           情况补一次 play，不重新 load，也不会把正常播放暂停。 */
+        else if (A.audio && A.audio.playing && A.audio.streamEl && A.audio.streamEl.paused) {
+          A.audio.play();
+        }
+      }, 60);
+    }
+  }
+
+  (async () => {
+    if (!shareId) { startPlayer(); return; }
+    setShareGate('checking');
+    try { await A.auth.hydrate(); } catch (e) { }
+    const member = !!(A.access && A.access.isMember()) || !!(A.auth && A.auth.user);
+    if (!member) { setShareGate('login'); return; }
+    setShareGate('leaving');
+    setTimeout(() => {
+      if (shareGate) shareGate.hidden = true;
+      document.body.classList.remove('is-share-link');
+      startPlayer();
+    }, 420);
+  })();
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

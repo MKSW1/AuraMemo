@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>AURAMEMO · 声迹 — 让心事慢慢播放</title>
+<meta name="description" content="AuraMemo 声迹 · 液态玻璃声场：让一首歌，把心事慢慢播放。">
+<link rel="icon" type="image/svg+xml" href="assets/media/aura-mark.svg">
+<script src="assets/js/theme-init.js?v=20261205v2"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "./assets/vendor/three/build/three.module.js",
+  "three/addons/": "./assets/vendor/three/examples/jsm/"
+} }
+</script>
+<link rel="preload" as="image" href="assets/img/player-bg-dark-2026.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/img/player-bg-light-2026.webp">
+<link rel="stylesheet" href="assets/css/glass.css?v=20261205v2">
+<link rel="stylesheet" href="assets/css/liquid.css?v=20261205v2">
+<link rel="stylesheet" href="assets/css/home-2026.css?v=20261205v2">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261205v2">
+</head>
+<body class="home-page" data-root="" data-mini="false">
+
+<header class="home-nav" aria-label="主导航">
+  <a class="home-brand" href="liquid.html" aria-label="液态声场首页">
+    <span class="home-mark">A</span>
+    <span class="home-brandtext"><strong>AURAMEMO</strong><span>声迹 · MUSIC &amp; MOOD</span></span>
+  </a>
+  <nav class="home-links" aria-label="页面">
+    <a class="on" href="liquid.html">声场</a>
+    <a href="index.html">星核</a>
+    <a href="pages/discover.html">发现</a>
+    <a href="pages/community.html">社区</a>
+    <a href="pages/diary.html">手账</a>
+  </nav>
+  <div class="home-actions">
+    <button class="home-icon" id="homeTheme" type="button" aria-label="切换深浅色" title="切换深浅色">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8"/></svg>
+    </button>
+    <button class="home-icon" id="homeSearch" type="button" aria-label="搜索曲库" title="搜索">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6L21 21"/></svg>
+    </button>
+    <button class="home-icon" id="homeLibrary" type="button" aria-label="打开曲库" title="声迹曲库">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.6" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4.6" cy="17.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <span id="homeUserSlot"></span>
+    <a class="home-cta" href="pages/discover.html">进入发现
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</header>
+
+<main class="home-main">
+  <section class="home-hero home-shell">
+    <div class="hero-copy">
+      <div class="hero-eyebrow">AURAMEMO · LIQUID SOUNDFIELD</div>
+      <h1 class="hero-title">让心事<br><em>慢慢播放</em></h1>
+      <p class="hero-sub">一块会呼吸的玻璃，一座漂浮在宇宙里的声场。把今天的疲惫交给旋律，让情绪替你找到下一首歌。</p>
+      <div class="hero-actions">
+        <a class="home-cta" href="pages/discover.html">开始聆听
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="hero-link" id="heroPlayLink" href="pages/player.html?autoplay=1">
+          打开播放器
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5l11 6.5-11 6.5v-13z"/></svg>
+        </a>
+      </div>
+      <div class="hero-stats" aria-label="声迹数据">
+        <div class="hero-stat"><i></i><strong id="statTracks">09</strong><span>Tracks · 曲目</span></div>
+        <div class="hero-stat"><i></i><strong id="statReal">01</strong><span>Real Songs · 真实曲</span></div>
+        <div class="hero-stat"><i></i><strong>∞</strong><span>Moods · 情绪</span></div>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-kaleido" id="homeKaleido" role="button" tabindex="0" aria-label="打开当前曲目的播放器">
+        <div class="kaleido-art"></div>
+        <div class="kaleido-art is-back"></div>
+        <div class="kaleido-rings"></div>
+        <div class="kaleido-mask"></div>
+        <div class="kaleido-cover"><img id="homeHeroCover" alt="当前专辑封面"></div>
+        <span class="kaleido-spark s1"></span><span class="kaleido-spark s2"></span><span class="kaleido-spark s3"></span>
+      </div>
+      <div class="hero-now">
+        <span class="eq" id="homeHeroEq"><i></i><i></i><i></i><i></i><i></i></span>
+        <span id="homeNowText">正在播放 · We Never</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-shelf home-shell">
+    <div class="shelf-head">
+      <div>
+        <div class="kicker">CURATED FOR THIS MOMENT</div>
+        <h2>今日的 <em>声音</em></h2>
+      </div>
+      <button class="shelf-all" id="shelfAll" type="button">全部曲库
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <div class="shelf-grid" id="homeShelf"></div>
+  </section>
+</main>
+
+<div class="home-player" id="homePlayer" aria-label="正在播放">
+  <button class="hp-cover" id="hpCoverBtn" type="button" title="打开播放器" aria-label="打开播放器">
+    <img id="hpCover" alt="专辑封面">
+  </button>
+  <div class="hp-meta">
+    <div class="hp-line1"><span class="hp-title" id="hpTitle">We Never</span><em class="hp-mood" id="hpMood">电子</em></div>
+    <div class="hp-sub" id="hpSub">SugarPro · We Never</div>
+  </div>
+  <div class="hp-progress">
+    <div class="hp-time"><span id="hpCur">0:00</span><span id="hpEnd">2:42</span></div>
+    <input class="range" type="range" id="hpRange" min="0" max="162" step="0.1" value="0" aria-label="播放进度">
+  </div>
+  <div class="hp-actions">
+    <button class="hp-btn" id="hpFav" type="button" aria-label="收藏" title="收藏">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 20s-7.2-4.4-7.2-9.5A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.2 3.1C19.2 15.6 12 20 12 20z"/></svg>
+    </button>
+    <button class="hp-btn" id="hpPrev" type="button" aria-label="上一首" title="上一首">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 5.5v13"/><path d="M18 6.2L9 12l9 5.8V6.2z" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <button class="hp-btn hp-play" id="hpPlay" type="button" aria-label="播放 / 暂停">
+      <svg id="hpPlayIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5l11 6.5-11 6.5v-13z"/></svg>
+      <svg id="hpPauseIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg>
+    </button>
+    <button class="hp-btn" id="hpNext" type="button" aria-label="下一首" title="下一首">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 5.5v13"/><path d="M6 6.2L15 12 6 17.8V6.2z" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <a class="hp-open" id="hpOpenLink" href="pages/player.html">
+      播放页
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 5h5v5"/><path d="M19 5l-7.5 7.5"/><path d="M18 14v5H5V5h5"/></svg>
+    </a>
+  </div>
+</div>
+
+<div class="home-drawer-veil" id="homeDrawerVeil"></div>
+<aside class="home-drawer" id="homeDrawer" aria-label="声迹曲库" aria-hidden="true">
+  <div class="hd-head">
+    <div><div class="hd-kicker">AURAMEMO LIBRARY</div><h3>声迹 <em>曲库</em></h3></div>
+    <button class="hd-close" id="homeDrawerClose" type="button" aria-label="关闭曲库">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <label class="hd-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6L21 21"/></svg>
+    <input id="homeDrawerSearch" type="search" placeholder="搜索曲名、艺人、歌单或情绪…" autocomplete="off" aria-label="搜索全库">
+  </label>
+  <div class="hd-list" id="homeDrawerList"></div>
+  <div class="hd-foot">
+    <a class="home-cta" href="pages/discover.html">去发现更多
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+    </a>
+    <a class="home-ghost" href="index.html">星核首页
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 5h5v5"/><path d="M19 5l-7.5 7.5"/><path d="M18 14v5H5V5h5"/></svg>
+    </a>
+  </div>
+</aside>
+
+<noscript><div style="position:fixed;inset:0;background:#000;color:#fff;display:grid;place-items:center;z-index:200">本作品需要启用 JavaScript。</div></noscript>
+
+<script src="assets/js/aura-data.js?v=20261205v2"></script>
+<script src="assets/js/aura-store.js?v=20261205v2"></script>
+<script src="assets/js/aura-theme.js?v=20261205v2"></script>
+<script src="assets/js/aura-recs.js?v=20261205v2"></script>
+<script src="assets/js/aura-api.js?v=20261205v2"></script>
+<script src="assets/js/aura-audio.js?v=20261211v1"></script>
+<script src="assets/js/aura-cloud-recs.js?v=20261205v2"></script>
+<script src="assets/js/aura-ui.js?v=20261205v2"></script>
+<script src="assets/js/aura-qq-login.js?v=20261205v2"></script>
+<script src="assets/js/aura-router.js?v=20261205v2"></script>
+<script src="assets/js/aura-player.js?v=20261205v2"></script>
+<script>
+(function(){
+  'use strict';
+  const A = window.AURA;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const esc = A.util.esc;
+
+  /* 先恢复播放，再渲染液态声场首屏，减少从播放器切回来的空窗。 */
+  try { A.player.init(); } catch (e) { console.warn('[AuraMemo] 液态声场音频预恢复失败', e); }
+
+  A.ui.mountAmbient();
+  A.ui.enter();
+
+  /* ————— 用户入口 ————— */
+  function accountHTML() {
+    const s = A.store.session();
+    if (s && s.logged) {
+      return '<a class="home-account" href="' + A.ui.url('pages/profile.html') + '" title="' + esc(s.name) + '">' +
+        '<span class="avatar"><img src="' + (s.avatar || (A.store && A.store.avatar && A.store.avatar()) || A.art.avatar(s.avatarSeed || s.name)) + '" alt=""></span>' +
+        '<span>' + esc(s.name) + '</span></a>';
+    }
+    return '<a class="home-account" href="' + A.ui.loginUrl() + '" title="登录声迹">' +
+      '<span class="avatar"><img src="' + A.art.avatar('声') + '" alt=""></span><span>登录</span></a>';
+  }
+  function refreshUser() { $('#homeUserSlot').innerHTML = accountHTML(); }
+  refreshUser();
+
+  function updateThemeBtn() {
+    const btn = $('#homeTheme');
+    if (btn && A.theme) btn.innerHTML = A.theme.isLight() ? A.icon('moon') : A.icon('sun');
+  }
+  updateThemeBtn();
+  $('#homeTheme').addEventListener('click', () => { if (A.theme) A.theme.toggle(); updateThemeBtn(); });
+  document.addEventListener('aura:theme', updateThemeBtn);
+
+  /* ————— 播放器状态 ————— */
+  let seeking = false;
+  function current() { return A.player.current(); }
+
+  function renderTrack(t) {
+    if (!t) return;
+    const cover = A.art.cover(t);
+    $('#hpCover').src = cover;
+    $('#homeHeroCover').src = cover;
+    $('#hpTitle').textContent = t.title;
+    $('#hpMood').textContent = (A.moods[t.emotion] || {}).label || t.mood || '';
+    $('#hpSub').textContent = t.artist + ' · ' + t.album;
+    $('#homeNowText').textContent = (A.player.playing() ? '正在播放 · ' : '待播放 · ') + t.title;
+    $('#hpEnd').textContent = A.util.fmt(t.duration);
+    $('#hpRange').max = t.duration;
+    $('#hpRange').style.setProperty('--p', '0%');
+    $('#heroPlayLink').href = A.ui.url('pages/player.html?autoplay=1');
+    $('#hpOpenLink').href = A.ui.url('pages/player.html?autoplay=1');
+    $('#homeKaleido').setAttribute('aria-label', '打开播放器 · ' + t.title);
+    updatePlayState();
+    updateFav();
+  }
+
+  function updatePlayState() {
+    const p = A.player.playing();
+    $('#hpPlayIcon').classList.toggle('hidden', p);
+    $('#hpPauseIcon').classList.toggle('hidden', !p);
+    $('#hpPlay').setAttribute('aria-label', p ? '暂停' : '播放');
+    $('#homeHeroEq').classList.toggle('playing', p);
+    $('#homeKaleido').classList.toggle('paused', !p);
+    $('#homePlayer').classList.toggle('is-playing', p);
+    const t = A.player.current();
+    if (t) $('#homeNowText').textContent = (p ? '正在播放 · ' : '待播放 · ') + t.title;
+  }
+
+  function updateProgress(p) {
+    const t = current();
+    if (!t || seeking) return;
+    const v = Math.min(p, t.duration);
+    $('#hpRange').value = v;
+    $('#hpRange').style.setProperty('--p', (v / Math.max(1, t.duration) * 100).toFixed(2) + '%');
+    $('#hpCur').textContent = A.util.fmt(v);
+  }
+
+  function updateFav() {
+    const t = current();
+    if (!t) return;
+    const on = A.player.isFav(t.id);
+    $('#hpFav').classList.toggle('on', on);
+    $('#hpFav').style.color = on ? '#ffb7dc' : '';
+    $('#hpFav').setAttribute('aria-label', on ? '取消收藏' : '收藏');
+  }
+
+  /* ————— 曲库 / 精选 ————— */
+  function cloudTracks() {
+    if (!A.access || !A.access.isMember()) return [];
+    return A.tracks.filter(t => t && t.streamUrl && A.access.isCloud(t));
+  }
+  function featuredTracks() {
+    if (A.access && A.access.isMember() && A.cloudRec && A.cloudRec.daily) {
+      const cloud = A.cloudRec.daily();
+      if (cloud.length) return cloud.slice(0, 6);
+    }
+    const base = A.tracks.filter(t => t && t.source !== 'qq_rec' && t.source !== 'qq_import');
+    const day = Math.floor(Date.now() / 86400000);
+    const start = base.length ? day % base.length : 0;
+    return base.slice(start).concat(base.slice(0, start)).slice(0, 6);
+  }
+  function renderShelf() {
+    const list = featuredTracks();
+    $('#homeShelf').innerHTML = list.map(t => {
+      const mood = (A.moods[t.emotion] || {}).label || t.mood || '';
+      return '<article class="shelf-card" data-id="' + esc(t.id) + '" tabindex="0" role="button" aria-label="播放 ' + esc(t.title) + '">' +
+        '<div class="shelf-cover"><img src="' + A.art.cover(t) + '" alt="' + esc(t.title) + ' 封面" loading="lazy">' +
+        '<span class="shelf-play">' + A.icon('play') + '</span></div>' +
+        '<div class="shelf-meta"><div class="shelf-title">' + esc(t.title) + '</div>' +
+        '<div class="shelf-artist">' + esc(t.artist) + ' · ' + esc(t.album || '') + '</div>' +
+        '<div class="shelf-bottom"><span>' + A.util.fmt(t.duration) + ' · ' + esc(mood) + '</span>' +
+        '<div class="shelf-tags">' + (t.tags || []).slice(0, 2).map(x => '<em>' + esc(x) + '</em>').join('') + '</div></div></div></article>';
+    }).join('');
+
+    $$('#homeShelf [data-id]').forEach(card => {
+      const go = () => {
+        A.player.playTrack(card.dataset.id, { play: true });
+        A.ui.toast('正在播放 · ' + (A.player.current() || {}).title);
+      };
+      card.addEventListener('click', go);
+      card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+    $('#statTracks').textContent = String(A.tracks.length).padStart(2, '0');
+    $('#statReal').textContent = String(A.tracks.filter(t => t && (t.local || t.source === 'server')).length).padStart(2, '0');
+  }
+
+  function drawerHit(t, q) {
+    if (!t) return false;
+    const mood = (A.moods[t.emotion] || {}).label || '';
+    return [t.title, t.artist, t.album, t.mood, (t.tags || []).join(' '), mood, (t.id || '')].join(' ').toLowerCase().includes(q);
+  }
+
+  /* 与星核页一致的全库搜索：默认曲库 + 收藏 + 自建/内置歌单 + 情绪分类 + 云端缓存，同曲去重。 */
+  function collectDrawer(q) {
+    const map = new Map();
+    const add = (t, label) => {
+      if (!t || !t.id) return;
+      if (q && !drawerHit(t, q)) return;
+      const id = String(t.id);
+      const row = map.get(id);
+      if (row) {
+        if (label && !row.labels.includes(label)) row.labels.push(label);
+      } else {
+        map.set(id, { track: t, labels: label ? [label] : [] });
+      }
+    };
+    (A.tracks || []).forEach(t => add(t, ''));
+    const favs = A.store && A.store.favoriteTracks ? A.store.favoriteTracks() : [];
+    favs.forEach(t => add(t, '收藏'));
+    const lists = (A.store && A.store.playlists ? A.store.playlists() : []).concat(A.playlists || []);
+    lists.forEach(pl => (pl.tracks || []).forEach(t => add(t, '歌单·' + pl.name)));
+    const cloud = (A.cloudRec && A.cloudRec.tracks) || [];
+    cloud.forEach(t => add(t, '云端'));
+    ['warm', 'cool', 'passion'].forEach(k => (A.data.byMood(k) || []).forEach(t => add(t, '情绪·' + A.moods[k].name)));
+    return [...map.values()];
+  }
+
+  function renderDrawer() {
+    const q = ($('#homeDrawerSearch') && $('#homeDrawerSearch').value || '').trim().toLowerCase();
+    const cur = current();
+    const rows = collectDrawer(q);
+    $('#homeDrawerList').innerHTML = rows.length ? rows.map(r => {
+      const t = r.track;
+      const isCur = cur && cur.id === t.id;
+      const mood = (A.moods[t.emotion] || {}).label || t.mood || '';
+      const source = q && r.labels.length ? ' · ' + r.labels[0] : '';
+      return '<div class="hd-row' + (isCur ? ' is-current' : '') + '" data-id="' + esc(t.id) + '" role="button" tabindex="0">' +
+        '<img src="' + A.art.cover(t) + '" alt="" loading="lazy">' +
+        '<div class="hd-meta"><div class="hd-title">' + esc(t.title) + '</div>' +
+        '<div class="hd-sub">' + esc(t.artist) + ' · ' + esc(mood) + esc(source) + '</div></div>' +
+        '<span class="hd-dur">' + A.util.fmt(t.duration) + '</span></div>';
+    }).join('') : '<div class="hd-empty">没有找到这首声景。<br>试试「治愈」「雨」「日落」</div>';
+    $$('#homeDrawerList [data-id]').forEach(row => {
+      const go = () => {
+        A.player.playTrack(row.dataset.id, { play: true });
+        renderDrawer();
+        A.ui.toast('正在播放 · ' + (A.player.current() || {}).title);
+      };
+      row.addEventListener('click', go);
+      row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+  }
+
+  /* ————— 抽屉 ————— */
+  let drawerScrollY = 0;
+
+  function resetViewportZoom() {
+    const vp = document.querySelector('meta[name="viewport"]');
+    if (!vp || !window.visualViewport || Math.abs(window.visualViewport.scale - 1) < 0.01) return;
+    const locked = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+    /* 某些浏览器在抽屉关闭后仍保留双指缩放比例；重设一次 viewport
+       让页面回到 1:1，避免固定导航/播放条被放大后错位。 */
+    vp.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
+    requestAnimationFrame(() => vp.setAttribute('content', locked));
+  }
+
+  function openDrawer() {
+    drawerScrollY = window.scrollY || 0;
+    document.body.classList.add('no-scroll');
+    $('#homeDrawer').classList.add('open');
+    $('#homeDrawer').setAttribute('aria-hidden', 'false');
+    $('#homeDrawerVeil').classList.add('open');
+    /* 打开曲库只做浏览，不自动聚焦搜索框，避免软键盘顶起整个面板。 */
+    const search = $('#homeDrawerSearch');
+    if (search) {
+      search.readOnly = false;
+      try { search.blur(); } catch (e) { }
+    }
+    if (document.activeElement && document.activeElement !== document.body) {
+      try { document.activeElement.blur(); } catch (e) { }
+    }
+    renderDrawer();
+  }
+  function closeDrawer() {
+    document.body.classList.remove('no-scroll');
+    $('#homeDrawer').classList.remove('open');
+    $('#homeDrawer').setAttribute('aria-hidden', 'true');
+    $('#homeDrawerVeil').classList.remove('open');
+    const search = $('#homeDrawerSearch');
+    if (search) { search.readOnly = false; try { search.blur(); } catch (e) { } }
+    resetViewportZoom();
+    requestAnimationFrame(() => window.scrollTo(0, drawerScrollY));
+  }
+  $('#homeLibrary').addEventListener('click', openDrawer);
+  $('#shelfAll').addEventListener('click', openDrawer);
+  $('#homeDrawerClose').addEventListener('click', closeDrawer);
+  $('#homeDrawerVeil').addEventListener('click', closeDrawer);
+  $('#homeDrawerSearch').addEventListener('input', renderDrawer);
+  ['pointerdown', 'touchstart'].forEach(evt => {
+    $('#homeDrawerSearch').addEventListener(evt, () => {
+      const input = $('#homeDrawerSearch');
+      input.readOnly = false;
+      try { input.removeAttribute('readonly'); } catch (e) { }
+    }, { passive: true });
+  });
+  $('#homeDrawerSearch').addEventListener('focus', () => {
+    const input = $('#homeDrawerSearch');
+    if (input.readOnly) { try { input.blur(); } catch (e) { } }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('#homeDrawer').classList.contains('open')) closeDrawer();
+  });
+
+  /* ————— 控件 ————— */
+  $('#homeSearch').addEventListener('click', () => A.ui.search());
+  $('#hpPlay').addEventListener('click', () => A.player.toggle());
+  $('#hpPrev').addEventListener('click', () => A.player.prev());
+  $('#hpNext').addEventListener('click', () => A.player.next());
+  $('#hpFav').addEventListener('click', () => {
+    const t = current(); if (!t) return;
+    const on = A.player.toggleFav(t.id);
+    updateFav();
+    A.ui.toast(on ? '已收藏 · ' + t.title : '已取消收藏');
+  });
+  $('#hpRange').addEventListener('input', e => {
+    const v = parseFloat(e.target.value);
+    seeking = true;
+    e.target.style.setProperty('--p', (v / Math.max(1, parseFloat(e.target.max)) * 100) + '%');
+    $('#hpCur').textContent = A.util.fmt(v);
+  });
+  $('#hpRange').addEventListener('change', e => {
+    const v = parseFloat(e.target.value);
+    A.player.seek(v);
+    seeking = false;
+    updateProgress(v);
+  });
+
+  function openPlayer() {
+    /* 站内切页：播放器已经持有当前曲目，不再把 id 拼进 URL。
+       带 ?id= 会被播放器当成外部分享链接，先等登录/云端再显示，造成“进播放器卡住”。 */
+    A.ui.go(A.ui.url('pages/player.html?autoplay=1'));
+  }
+
+  /* 先把播放器预合成背景解码进图片缓存。播放器页现在用真实 <img>
+     作为背景层；如果等到路由切换时才首次解码，最大化窗口的第一帧
+     会出现一次明显长帧（实测 stage-in 可被拖到 1.3s）。 */
+  let playerBgWarmed = false;
+  function warmPlayerBackground() {
+    if (playerBgWarmed) return;
+    playerBgWarmed = true;
+    ['dark', 'light'].forEach(kind => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = 'assets/img/player-bg-' + kind + '-2026.webp';
+      if (img.decode) img.decode().catch(() => {});
+    });
+  }
+  ['homeKaleido', 'hpCoverBtn', 'hpOpenLink'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('pointerenter', warmPlayerBackground, { once: true, passive: true });
+  });
+  if ('requestIdleCallback' in window) requestIdleCallback(warmPlayerBackground, { timeout: 1200 });
+  else setTimeout(warmPlayerBackground, 500);
+  $('#hpCoverBtn').addEventListener('click', openPlayer);
+  $('#hpOpenLink').addEventListener('click', e => { e.preventDefault(); openPlayer(); });
+  $('#homeKaleido').addEventListener('click', openPlayer);
+  $('#homeKaleido').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPlayer(); } });
+
+  /* ————— 事件 ————— */
+  document.addEventListener('aura:track', e => { renderTrack(e.detail.track); renderDrawer(); renderShelf(); });
+  document.addEventListener('aura:progress', e => updateProgress(e.detail.progress || 0));
+  document.addEventListener('aura:playstate', updatePlayState);
+  document.addEventListener('aura:fav', updateFav);
+  document.addEventListener('aura:tracks', () => {
+    const t = A.player.current();
+    if (t) renderTrack(t);
+    renderShelf();
+    renderDrawer();
+  });
+  document.addEventListener('aura:session', refreshUser);
+  document.addEventListener('aura:cloudrecs', () => {
+    renderShelf();
+    renderDrawer();
+  });
+
+  /* ————— 启动 ————— */
+  A.player.init();
+  renderTrack(A.player.current());
+  renderShelf();
+  renderDrawer();
+  updateProgress(A.player.position());
+  updatePlayState();
+  updateFav();
+  if (A.access && A.access.isMember() && A.cloudRec) {
+    A.cloudRec.load(false).then(() => { renderShelf(); renderDrawer(); }).catch(() => {});
+  }
+  if (A.songs && A.songs.sync) A.songs.sync().then(() => { renderShelf(); renderDrawer(); }).catch(() => {});
+  if (A.auth && A.auth.hydrate) A.auth.hydrate().then(refreshUser).catch(() => {});
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

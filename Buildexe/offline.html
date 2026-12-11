@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-aura-offline>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AuraMemo · 连接中断</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+  body {
+    position: relative;
+    display: grid; place-items: center;
+    color: #fff4f7;
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background:
+      radial-gradient(54% 50% at 50% 36%, rgba(255, 110, 154, .16), transparent 70%),
+      radial-gradient(90% 70% at 50% 108%, rgba(85, 7, 32, .46), transparent 74%),
+      linear-gradient(155deg, #180610, #0d0308 60%, #070207);
+    -webkit-app-region: drag;
+    clip-path: inset(0 round 18px);
+  }
+  .win-actions { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; -webkit-app-region: no-drag; z-index: 5; }
+  .win-actions button { width: 30px; height: 26px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 7px; background: transparent; color: rgba(255, 234, 241, .52); cursor: pointer; transition: .18s; }
+  .win-actions button:hover { color: #fff; background: rgba(255, 255, 255, .09); border-color: rgba(255, 230, 239, .10); }
+  .win-actions button[data-win="close"]:hover { background: #b82345; border-color: #d33b5d; }
+  .win-actions svg { width: 13px; height: 13px; }
+  .card {
+    position: relative; z-index: 2;
+    width: min(430px, calc(100vw - 48px));
+    padding: 36px 32px 28px;
+    text-align: center;
+    border-radius: 26px;
+    border: 1px solid rgba(255, 220, 232, .18);
+    background: linear-gradient(155deg, rgba(255, 246, 249, .10), rgba(26, 8, 16, .58));
+    box-shadow: 0 32px 80px rgba(0, 0, 0, .46), inset 0 1px 0 rgba(255, 255, 255, .18);
+    -webkit-backdrop-filter: blur(26px) saturate(1.35);
+    backdrop-filter: blur(26px) saturate(1.35);
+    animation: cardIn .55s cubic-bezier(.16, 1, .3, 1) both;
+  }
+  .orb {
+    width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 50%;
+    background: radial-gradient(circle at 34% 28%, #fff6fa, #ffc2d5 20%, #8a153c 58%, #17040b 100%);
+    box-shadow: 0 0 0 1px rgba(255, 228, 238, .22), 0 0 36px rgba(255, 100, 145, .28), inset -6px -8px 16px rgba(0, 0, 0, .42);
+    opacity: .9;
+  }
+  .kicker { font-size: 9px; letter-spacing: .24em; color: rgba(255, 210, 224, .42); text-transform: uppercase; }
+  h1 { margin: 10px 0 0; font-family: "Songti SC", "Noto Serif SC", serif; font-weight: 400; font-size: clamp(24px, 5vw, 32px); color: #fff2f6; }
+  p { margin: 12px auto 0; max-width: 30em; font-size: 12.5px; line-height: 1.8; color: rgba(255, 224, 234, .58); }
+  .actions { display: grid; gap: 9px; margin-top: 22px; }
+  button.primary, button.ghost {
+    min-height: 46px; border-radius: 13px; font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: transform .2s, background .2s, box-shadow .25s;
+  }
+  button.primary { color: #3d0b1c; background: linear-gradient(120deg, #ffe4ec, #ffb3cb 42%, #ff8fb5); box-shadow: 0 12px 28px rgba(255, 101, 145, .26), inset 0 1px 0 rgba(255, 255, 255, .64); }
+  button.primary:hover { transform: translateY(-1px); box-shadow: 0 18px 36px rgba(255, 101, 145, .34); }
+  button.ghost { color: rgba(255, 230, 238, .58); background: transparent; border: 1px solid rgba(255, 226, 235, .10); }
+  button.ghost:hover { color: #fff; background: rgba(255, 255, 255, .055); }
+  .foot { margin-top: 14px; font-size: 10px; color: rgba(255, 216, 228, .28); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(18px) scale(.96); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+  @media (max-width: 480px) { .card { padding: 28px 22px 22px; } }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+</style>
+</head>
+<body>
+  <div class="win-actions">
+    <button type="button" data-win="min" title="最小化" aria-label="最小化"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3.5 8h9"/></svg></button>
+    <button type="button" data-win="max" title="最大化" aria-label="最大化"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3.2" y="3.2" width="9.6" height="9.6" rx="1.2"/></svg></button>
+    <button type="button" data-win="close" title="关闭" aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+  </div>
+  <section class="card">
+    <div class="orb" aria-hidden="true"></div>
+    <div class="kicker">AURAMEMO · CONNECTION</div>
+    <h1>暂时没连上声迹</h1>
+    <p>可能是网络波动，或服务正在重启。检查网络后重试；已经登录过的账号不会丢失收藏与歌单。</p>
+    <div class="actions">
+      <button class="primary" type="button" id="retry">重新连接</button>
+      <button class="ghost" type="button" id="openWeb">在浏览器中打开</button>
+    </div>
+    <div class="foot" id="foot">AuraMemo Desktop</div>
+  </section>
+  <script>
+    document.querySelectorAll('[data-win]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = btn.dataset.win;
+        if (!window.auraDesktop) return;
+        if (kind === 'min') window.auraDesktop.minimize();
+        else if (kind === 'max') window.auraDesktop.toggleMaximize();
+        else if (kind === 'close') window.auraDesktop.close();
+      });
+    });
+    document.getElementById('retry').addEventListener('click', () => {
+      if (window.auraDesktop) window.auraDesktop.reload();
+    });
+    document.getElementById('openWeb').addEventListener('click', async () => {
+      if (!window.auraDesktop) return;
+      try {
+        const info = await window.auraDesktop.info();
+        window.auraDesktop.openExternal(info.url || 'https://media.hc833a1c8.nyat.app:14791/');
+      } catch (e) { }
+    });
+    if (window.auraDesktop) {
+      window.auraDesktop.info().then((info) => {
+        if (info && info.version) document.getElementById('foot').textContent = 'AuraMemo Desktop · v' + info.version;
+      }).catch(() => { });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b0e">
+<title>管理中枢 · 声迹 AuraMemo</title>
+<meta name="description" content="AuraMemo 管理员中枢：SMTP 邮件配置、歌曲导入与账号概览。">
+<link rel="icon" type="image/svg+xml" href="../assets/media/aura-mark.svg">
+<script src="../assets/js/theme-init.js?v=20261205v2"></script>
+<link rel="stylesheet" href="../assets/css/glass.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/pages.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/liquid.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/theme-light.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/light-refine.css?v=20261205v2">
+</head>
+<body class="admin-page" data-root="../" data-mini="true">
+
+<main class="page">
+  <div class="shell">
+
+    <section class="admin-hero glass glass--deep reveal">
+      <div class="admin-hero-main">
+        <div class="eyebrow">AURAMEMO · CONTROL ROOM</div>
+        <h1>管理中枢<span class="thin">CONTROL ROOM</span></h1>
+        <p id="adminHello">正在校验管理员身份…</p>
+        <div class="admin-pill-row">
+          <span class="admin-pill" id="adminRolePill">ADMIN</span>
+          <span class="admin-pill admin-pill--ghost" id="adminSmtpPill">SMTP 检查中</span>
+          <span class="admin-pill admin-pill--ghost" id="adminDbPill">SQLite · database/auramemo.db</span>
+        </div>
+      </div>
+      <div class="admin-hero-actions">
+        <a class="btn btn--ghost btn--sm" href="profile.html" data-nav>返回个人中心</a>
+      </div>
+    </section>
+
+    <div class="admin-stats reveal" id="adminStats">
+      <div class="stat-card"><b>—</b><span>注册用户</span><i>USERS</i></div>
+      <div class="stat-card"><b>—</b><span>已激活</span><i>ACTIVE</i></div>
+      <div class="stat-card"><b>—</b><span>待激活</span><i>PENDING</i></div>
+      <div class="stat-card"><b>—</b><span>曲库歌曲</span><i>TRACKS</i></div>
+    </div>
+
+    <div class="admin-grid">
+      <section class="panel glass admin-panel reveal" aria-label="SMTP 配置">
+        <div class="panel-head">
+          <h3 class="serif">邮件服务 · SMTP</h3>
+          <span class="admin-state" id="smtpState">检查中</span>
+        </div>
+        <p class="admin-lead">用于注册激活邮件。QQ 邮箱使用 <b>smtp.qq.com</b>、端口 <b>465</b>、SSL 开启；密码处填写邮箱的「授权码」，不是登录密码。</p>
+        <form id="smtpForm" class="admin-form-grid">
+          <div class="field"><label for="smtpHost">SMTP 主机</label><input class="input" id="smtpHost" placeholder="smtp.qq.com" autocomplete="off"></div>
+          <div class="field"><label for="smtpPort">端口</label><input class="input" id="smtpPort" type="number" min="1" max="65535" placeholder="465"></div>
+          <div class="field"><label for="smtpUser">发件邮箱</label><input class="input" id="smtpUser" type="email" placeholder="your_account@qq.com" autocomplete="username"></div>
+          <div class="field"><label for="smtpPass">授权码 / 密码</label><input class="input" id="smtpPass" type="password" placeholder="留空则保留已保存的授权码" autocomplete="new-password"></div>
+          <div class="field"><label for="smtpFromName">发件人显示名</label><input class="input" id="smtpFromName" maxlength="40" placeholder="声迹 AuraMemo"></div>
+          <div class="field"><label for="smtpExpire">激活链接有效期（小时）</label><input class="input" id="smtpExpire" type="number" min="1" max="720" placeholder="24"></div>
+          <label class="checkline admin-check"><input type="checkbox" id="smtpSecure" checked><span>SSL 直连（465 端口通常开启）</span></label>
+          <label class="checkline admin-check"><input type="checkbox" id="smtpStarttls"><span>STARTTLS（587 端口通常开启）</span></label>
+          <div class="admin-form-actions">
+            <button class="btn btn--primary btn--sm" type="submit" id="smtpSave">保存 SMTP 配置</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="smtpTest">发送测试邮件</button>
+            <span class="admin-hint" id="smtpHint">未配置时，注册页会自动展示激活链接。</span>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel glass admin-panel admin-wide reveal" id="qqAdminPanel" aria-label="QQ 音乐共享登录" hidden>
+        <div class="panel-head">
+          <h3 class="serif">QQ 音乐 · 共享登录</h3>
+          <span class="qq-bridge-state" id="qqBridgeState">检查中…</span>
+        </div>
+        <p class="admin-lead">QQ 音乐已由管理员统一接入，所有用户共享服务端曲库，登录页不再展示 QQ 入口。仅在 Cookie 失效或曲库取址失败时，才需要在这里重新打开登录窗口并同步。</p>
+        <div class="qq-bridge-actions">
+          <button class="btn btn--primary btn--sm" type="button" id="qqOpenBrowser">打开 QQ 登录窗口</button>
+          <button class="btn btn--ghost btn--sm" type="button" id="qqSyncCookie" disabled>立即同步 Cookie</button>
+        </div>
+        <p class="qq-bridge-msg" id="qqBridgeMessage">正在检查本机 QQ 登录桥…</p>
+        <div class="qq-bridge-tip">登录窗口是独立的微型浏览器；Cookie 只在本机浏览器配置目录与 QQMusicApi 之间流转，不经过聊天或云端。若提示 Windows 会话不一致，请在当前桌面双击项目根目录的 <b>restart-auramemo.cmd</b>（或重新运行 <b>npm start</b>）后再试。</div>
+      </section>
+
+      <section class="panel glass admin-panel reveal" aria-label="导入歌曲">
+        <div class="panel-head">
+          <h3 class="serif">导入歌曲</h3>
+          <span class="admin-state admin-state--gold">ADMIN ONLY</span>
+        </div>
+        <p class="admin-lead">上传音频文件或填写外链地址。文件保存在 <b>database/media</b>，元数据写入 SQLite；导入后会立即出现在发现页曲库。</p>
+        <form id="importForm" class="admin-form-grid">
+          <div class="field admin-span-2"><label for="songTitle">歌曲标题 *</label><input class="input" id="songTitle" maxlength="80" placeholder="例如：熔金日落（重制版）"></div>
+          <div class="field"><label for="songArtist">艺术家</label><input class="input" id="songArtist" maxlength="60" placeholder="AURA"></div>
+          <div class="field"><label for="songAlbum">专辑</label><input class="input" id="songAlbum" maxlength="80" placeholder="星核圣殿 · 熔金卷"></div>
+          <div class="field"><label for="songEmotion">情绪光谱</label><select class="select" id="songEmotion"><option value="warm">暖 · 日落金</option><option value="cool">冷 · 冰川蓝</option><option value="passion">烈 · 心跳红</option></select></div>
+          <div class="field"><label for="songMood">情绪标签</label><input class="input" id="songMood" maxlength="20" placeholder="治愈"></div>
+          <div class="field"><label for="songBpm">BPM</label><input class="input" id="songBpm" type="number" min="30" max="200" value="70"></div>
+          <div class="field"><label for="songKey">调式 Key（30–90）</label><input class="input" id="songKey" type="number" min="30" max="90" value="57"></div>
+          <div class="field"><label for="songDuration">时长（秒）</label><input class="input" id="songDuration" type="number" min="20" max="1800" value="200"></div>
+          <div class="field"><label for="songEnergy">能量 0.1–1</label><input class="input" id="songEnergy" type="number" min="0.1" max="1" step="0.01" value="0.55"></div>
+          <div class="field admin-span-2"><label for="songTags">标签（逗号分隔）</label><input class="input" id="songTags" placeholder="日落, 暖噪, 独处"></div>
+          <div class="field admin-span-2"><label for="songLyrics">歌词（每行一句，可留空）</label><textarea class="textarea" id="songLyrics" style="min-height:86px" placeholder="第一行歌词&#10;第二行歌词"></textarea></div>
+          <div class="field admin-span-2"><label for="songIntro">简介</label><textarea class="textarea" id="songIntro" style="min-height:64px" maxlength="220" placeholder="写一句这首歌的来历。"></textarea></div>
+          <div class="field admin-span-2"><label>音频文件（MP3 / WAV / M4A / OGG / FLAC，≤ 42 MB）</label>
+            <div class="admin-file">
+              <input id="songFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac">
+              <span id="songFileInfo">尚未选择音频文件</span>
+            </div>
+          </div>
+          <div class="field admin-span-2"><label for="songStreamUrl">或填写音频外链（可选）</label><input class="input" id="songStreamUrl" placeholder="https://.../song.mp3 或 /media/..."></div>
+          <div class="admin-form-actions admin-span-2">
+            <button class="btn btn--primary btn--sm" type="submit" id="importSave">导入到曲库</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="importReset">清空表单</button>
+            <span class="admin-hint" id="importHint">音频与元数据全部保存在本机。</span>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel glass admin-panel admin-wide reveal" aria-label="曲库">
+        <div class="panel-head">
+          <h3 class="serif">当前曲库</h3>
+          <span class="admin-state" id="songCount">0 TRACKS</span>
+        </div>
+        <div class="admin-song-list" id="songList"></div>
+      </section>
+
+      <section class="panel glass admin-panel admin-wide reveal" aria-label="用户">
+        <div class="panel-head">
+          <h3 class="serif">账号档案</h3>
+          <span class="admin-state" id="userCount">0 USERS</span>
+        </div>
+        <div class="admin-user-list" id="userList"></div>
+      </section>
+    </div>
+
+    <div class="faint" style="text-align:center;padding:30px 0 8px;font-size:10px;letter-spacing:.14em">AURAMEMO · LOCAL CONTROL ROOM · SQLite + SMTP</div>
+  </div>
+</main>
+
+<script src="../assets/js/aura-data.js?v=20261205v2"></script>
+<script src="../assets/js/aura-store.js?v=20261205v2"></script>
+<script src="../assets/js/aura-theme.js?v=20261205v2"></script>
+<script src="../assets/js/aura-recs.js?v=20261205v2"></script>
+<script src="../assets/js/aura-api.js?v=20261205v2"></script>
+<script src="../assets/js/aura-audio.js?v=20261205v2"></script>
+<script src="../assets/js/aura-ui.js?v=20261205v2"></script>
+<script src="../assets/js/aura-qq-login.js?v=20261204qqsession3"></script>
+  <script src="../assets/js/aura-router.js?v=20261205v2"></script>
+<script src="../assets/js/aura-player.js?v=20261205v2"></script>
+<script>
+(function(){
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const A = window.AURA;
+  const esc = A.util.esc;
+  let overview = null;
+  let smtp = null;
+
+  A.ui.boot({ active: 'profile' });
+
+  function fmtDate(ts) {
+    if (!ts) return '—';
+    try { return new Date(ts).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }); }
+    catch (e) { return '—'; }
+  }
+  function setHint(el, text, bad) {
+    el.textContent = text || '';
+    el.style.color = bad ? '#ff9a8c' : 'var(--dim)';
+  }
+  function stateEl(text, tone) {
+    const el = $('#smtpState');
+    el.textContent = text;
+    el.classList.toggle('on', tone === 'on');
+    el.classList.toggle('bad', tone === 'bad');
+  }
+
+  function renderStats(o) {
+    const s = o.stats;
+    $('#adminStats').innerHTML =
+      '<div class="stat-card"><b>' + s.totalUsers + '</b><span>注册用户</span><i>USERS</i></div>' +
+      '<div class="stat-card"><b>' + s.activeUsers + '</b><span>已激活</span><i>ACTIVE</i></div>' +
+      '<div class="stat-card"><b>' + s.pendingUsers + '</b><span>待激活</span><i>PENDING</i></div>' +
+      '<div class="stat-card"><b>' + s.totalSongs + '</b><span>曲库歌曲</span><i>TRACKS</i></div>';
+    $('#adminHello').textContent = '你好，' + (A.store.session() ? A.store.session().name : '管理员') + '。这里可以配置邮件服务、导入歌曲与查看账号状态。';
+    $('#adminRolePill').textContent = 'ADMIN · ' + (A.store.session() ? A.store.session().email : '');
+    $('#adminSmtpPill').textContent = o.smtp.configured ? 'SMTP 已配置' : 'SMTP 未配置';
+    $('#adminSmtpPill').classList.toggle('on', !!o.smtp.configured);
+  }
+
+  function renderSmtp(o) {
+    smtp = o.smtp;
+    $('#smtpHost').value = o.smtp.host || '';
+    $('#smtpPort').value = o.smtp.port || 465;
+    $('#smtpUser').value = o.smtp.user || '';
+    $('#smtpFromName').value = o.smtp.fromName || '声迹 AuraMemo';
+    $('#smtpExpire').value = o.smtp.expireHours || 24;
+    $('#smtpSecure').checked = !!o.smtp.secure;
+    $('#smtpStarttls').checked = !!o.smtp.starttls;
+    $('#smtpPass').value = '';
+    $('#smtpPass').placeholder = o.smtp.passSet ? '已保存授权码，留空则不修改' : '请输入邮箱授权码';
+    if (o.smtp.configured) {
+      stateEl('已配置 · 可发信', 'on');
+      setHint($('#smtpHint'), '激活邮件将从 ' + (o.smtp.user || '发件邮箱') + ' 发出；建议先发送测试邮件。');
+    } else {
+      stateEl('未配置 · 激活链接兜底', 'bad');
+      setHint($('#smtpHint'), '未配置时，注册页会直接展示激活链接；填写 QQ 邮箱授权码后即可真实发信。');
+    }
+  }
+
+  function renderSongs(o) {
+    const list = o.songs || [];
+    $('#songCount').textContent = list.length + ' TRACKS';
+    if (!list.length) {
+      $('#songList').innerHTML = A.ui.empty('music', '曲库还是空的', '导入第一首歌，让管理员的声音进入星核。');
+      return;
+    }
+    $('#songList').innerHTML = list.map(t =>
+      '<div class="admin-song" data-song="' + esc(t.id) + '">' +
+        '<img src="' + A.art.cover(t) + '" alt="" loading="lazy">' +
+        '<div class="admin-song-meta"><div class="admin-song-title">' + esc(t.title) + '</div>' +
+        '<div class="admin-song-sub">' + esc(t.artist) + ' · ' + A.util.fmt(t.duration) + ' · ' + esc(t.mood || '') + ' · ' + (t.streamUrl ? '音频已入库' : '仅元数据') + '</div></div>' +
+        '<button class="icon-btn admin-del" type="button" data-del="' + esc(t.id) + '" aria-label="删除歌曲">' + A.icon('trash') + '</button>' +
+      '</div>'
+    ).join('');
+    $$('#songList [data-del]').forEach(btn => btn.addEventListener('click', () => deleteSong(btn.dataset.del)));
+  }
+
+  function renderUsers(o) {
+    const list = o.users || [];
+    $('#userCount').textContent = list.length + ' USERS';
+    $('#userList').innerHTML = list.map(u =>
+      '<div class="admin-user">' +
+        '<div class="avatar" style="width:36px;height:36px"><img src="' + A.art.avatar(u.name) + '" alt=""></div>' +
+        '<div class="admin-user-meta"><div class="admin-user-name">' + esc(u.name) + (u.role === 'admin' ? ' <b class="admin-rank">管理员</b>' : '') + '</div>' +
+        '<div class="admin-user-sub">' + esc(u.email) + ' · ' + (u.status === 'active' ? '已激活' : '待激活') + ' · ' + fmtDate(u.createdAt) + '</div></div>' +
+        '<span class="admin-user-status ' + (u.status === 'active' ? 'on' : '') + '">' + (u.status === 'active' ? 'ACTIVE' : 'PENDING') + '</span>' +
+      '</div>'
+    ).join('') || '<div class="faint" style="padding:12px">暂无账号。</div>';
+  }
+
+  async function refresh() {
+    overview = await A.admin.overview();
+    renderStats(overview);
+    renderSmtp(overview);
+    renderSongs(overview);
+    renderUsers(overview);
+    A.ui.reveal();
+  }
+
+  async function deleteSong(id) {
+    const ok = await A.ui.confirm({ title: '删除这首歌曲？', message: 'SQLite 记录与 database/media 中的音频文件会一起删除，且无法恢复。', okText: '删除', danger: true });
+    if (!ok) return;
+    try {
+      await A.admin.deleteSong(id);
+      A.ui.toast('歌曲已删除');
+      await A.songs.sync().catch(() => {});
+      await refresh();
+    } catch (e) { A.ui.toast(e.message || '删除失败'); }
+  }
+
+  $('#smtpForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#smtpSave');
+    btn.disabled = true;
+    setHint($('#smtpHint'), '正在保存…');
+    try {
+      const r = await A.admin.saveSmtp({
+        host: $('#smtpHost').value.trim(),
+        port: Number($('#smtpPort').value),
+        user: $('#smtpUser').value.trim(),
+        pass: $('#smtpPass').value.trim(),
+        fromName: $('#smtpFromName').value.trim(),
+        expireHours: Number($('#smtpExpire').value),
+        secure: $('#smtpSecure').checked,
+        starttls: $('#smtpStarttls').checked
+      });
+      renderSmtp({ smtp: r.smtp });
+      A.ui.toast(r.smtp.configured ? 'SMTP 已保存 · 可以发送测试邮件' : '配置已保存 · 仍需完整的发件账号与授权码');
+    } catch (err) { setHint($('#smtpHint'), err.message || '保存失败', true); }
+    finally { btn.disabled = false; }
+  });
+
+  $('#smtpTest').addEventListener('click', async () => {
+    const btn = $('#smtpTest');
+    btn.disabled = true;
+    setHint($('#smtpHint'), '正在发送测试邮件…');
+    try {
+      const r = await A.admin.testSmtp({});
+      setHint($('#smtpHint'), r.message || '测试邮件已发送');
+      A.ui.toast('测试邮件已发送');
+    } catch (err) {
+      setHint($('#smtpHint'), err.message || '发送失败', true);
+      A.ui.toast('测试邮件未发出：' + (err.message || '检查 SMTP 配置'));
+    } finally { btn.disabled = false; }
+  });
+
+  $('#songFile').addEventListener('change', () => {
+    const f = $('#songFile').files && $('#songFile').files[0];
+    $('#songFileInfo').textContent = f ? (f.name + ' · ' + (f.size / 1048576).toFixed(2) + ' MB') : '尚未选择音频文件';
+  });
+
+  function readDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('读取音频失败'));
+      fr.readAsDataURL(file);
+    });
+  }
+
+  $('#importForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = $('#songTitle').value.trim();
+    if (!title) { setHint($('#importHint'), '请先填写歌曲标题', true); return; }
+    const file = $('#songFile').files && $('#songFile').files[0];
+    const streamUrl = $('#songStreamUrl').value.trim();
+    if (!file && !streamUrl) { setHint($('#importHint'), '请选择音频文件，或填写音频外链', true); return; }
+    if (file && file.size > 42 * 1024 * 1024) { setHint($('#importHint'), '音频超过 42 MB，请压缩后再导入', true); return; }
+    const btn = $('#importSave');
+    btn.disabled = true;
+    setHint($('#importHint'), file ? '正在读取并上传音频…' : '正在写入曲库…');
+    try {
+      const payload = {
+        title, artist: $('#songArtist').value.trim(), album: $('#songAlbum').value.trim(),
+        emotion: $('#songEmotion').value, mood: $('#songMood').value.trim(),
+        bpm: Number($('#songBpm').value), key: Number($('#songKey').value),
+        duration: Number($('#songDuration').value), energy: Number($('#songEnergy').value),
+        tags: $('#songTags').value, lyrics: $('#songLyrics').value, intro: $('#songIntro').value.trim(),
+        streamUrl
+      };
+      if (file) payload.audio = { name: file.name, type: file.type, dataUrl: await readDataUrl(file) };
+      const r = await A.admin.createSong(payload);
+      A.data.addServerTrack(r.song, true);
+      setHint($('#importHint'), '已导入：' + r.song.title + (r.song.streamUrl ? ' · 音频已写入 database/media' : ' · 外链音频'));
+      A.ui.toast('歌曲已进入曲库');
+      $('#importForm').reset();
+      $('#songFileInfo').textContent = '尚未选择音频文件';
+      await A.songs.sync().catch(() => {});
+      await refresh();
+      A.ui.reveal();
+    } catch (err) {
+      setHint($('#importHint'), err.message || '导入失败', true);
+      A.ui.toast('导入失败：' + (err.message || '检查音频格式'));
+    } finally { btn.disabled = false; }
+  });
+
+  $('#importReset').addEventListener('click', () => {
+    $('#importForm').reset();
+    $('#songFileInfo').textContent = '尚未选择音频文件';
+    setHint($('#importHint'), '音频与元数据全部保存在本机。');
+  });
+
+  if (A.qqLogin) {
+    A.qqLogin.bindPanel({
+      panel: '#qqAdminPanel',
+      status: '#qqBridgeState',
+      message: '#qqBridgeMessage',
+      openBtn: '#qqOpenBrowser',
+      syncBtn: '#qqSyncCookie'
+    });
+  }
+
+  (async () => {
+    try {
+      await A.auth.requireAdmin();
+      await refresh();
+    } catch (e) {
+      $('#adminHello').textContent = '需要管理员邮箱账号。正在返回登录…';
+      stateEl('未授权', 'bad');
+      A.ui.toast(e.message || '需要管理员账号');
+      setTimeout(() => { location.href = A.ui.loginUrl(); }, 1100);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

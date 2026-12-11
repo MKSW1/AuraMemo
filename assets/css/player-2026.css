@@ -1,0 +1,1215 @@
+/* ============================================================
+   AuraMemo · 播放页（2026 重制）
+   参考：用户提供的 3.33s 播放页视频
+   全屏单页 / 底部细进度 / 花瓣曼陀罗 / 中心小封面
+   ============================================================ */
+
+/* 根节点同色，避免 WebView 顶部/系统状态栏露出一条与酒红画布脱节的纯黑带 */
+html.player-root{background:#100407}
+html.player-root::before{display:none!important}
+html[data-theme="light"].player-root{background:#f7ebe8}
+html[data-theme="light"].player-root::before{display:none!important}
+.player-page{
+  --p-bg:#100407;
+  --p-bg-2:#1b060d;
+  --p-ink:#fff1f3;
+  --p-dim:rgba(255,232,238,.66);
+  --p-faint:rgba(255,225,235,.38);
+  --p-ac:#ffc2d4;
+  --p-ac-2:#ff8fb6;
+  --p-line:rgba(255,220,232,.12);
+  --p-glass:rgba(28,8,16,.62);
+  --p-btn:rgba(255,235,242,.10);
+  --p-shadow:rgba(0,0,0,.55);
+  --flower:min(68vw, 300px);
+  background:var(--p-bg)!important;
+  color:var(--p-ink);
+  overflow:hidden;
+  height:100dvh;
+  min-height:100dvh;
+  overscroll-behavior:none;
+}
+
+/* 顶部安全条与导航同色，避免浅色/深色顶部空出一条 */
+html.aura-routed:before{background:#100407!important}
+html[data-theme="light"].aura-routed:before,html[data-theme="light"].aura-page:before{background:#f7ebe8!important}
+
+.player-stage-bg{
+  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+  background:
+    radial-gradient(118% 66% at 50% 18%,#6a1a30 0%,#360b1a 38%,#17050b 72%,#100407 100%);
+}
+.player-stage-bg:after{
+  content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(52% 38% at 50% 44%,rgba(255,136,172,.20),transparent 70%),
+    radial-gradient(80% 46% at 50% 100%,rgba(255,88,130,.12),transparent 74%),
+    linear-gradient(180deg,rgba(0,0,0,.22),transparent 28%,transparent 68%,rgba(0,0,0,.46));
+}
+.ps-glow{position:absolute;border-radius:50%;pointer-events:none;filter:blur(22px);opacity:.52}
+.ps-glow--rose{width:74vw;height:74vw;left:13%;top:22%;background:radial-gradient(circle,rgba(255,118,160,.34),transparent 68%);animation:psGlow 12s ease-in-out infinite}
+.ps-glow--wine{width:92vw;height:92vw;left:-16%;bottom:-38%;background:radial-gradient(circle,rgba(116,8,36,.34),transparent 66%);animation:psGlow 16s ease-in-out infinite reverse}
+.ps-petal-veil{
+  position:absolute;inset:-18%;
+  background:
+    repeating-conic-gradient(from 24deg at 50% 45%,rgba(255,196,214,.05) 0deg 7deg,rgba(0,0,0,0) 7deg 14deg),
+    repeating-radial-gradient(circle at 50% 45%,rgba(255,205,220,.035) 0 2px,transparent 2px 9px);
+  -webkit-mask:radial-gradient(circle at 50% 45%,#000 0 32%,transparent 72%);
+  mask:radial-gradient(circle at 50% 45%,#000 0 32%,transparent 72%);
+  opacity:.45;pointer-events:none;
+}
+.ps-noise{
+  position:absolute;inset:0;opacity:.16;mix-blend-mode:soft-light;pointer-events:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.55'/></svg>");
+  background-size:160px 160px;
+}
+
+/* ————————————— 顶部导航 ————————————— */
+.player-nav{
+  position:fixed;left:0;right:0;top:0;z-index:50;
+  height:calc(60px + var(--safe-top));
+  padding:var(--safe-top) 18px 0;
+  display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(180deg,rgba(26,7,14,.30),rgba(24,6,13,.10) 64%,rgba(16,4,7,0));
+  /* 不用 backdrop-filter：Android WebView 里 fixed 顶栏的模糊层会盖住 z-index 更高的弹层 */
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+.pn-icon{
+  width:37px;height:37px;border-radius:50%;flex:none;
+  display:grid;place-items:center;color:var(--p-dim);
+  border:1px solid rgba(255,226,235,.10);
+  background:rgba(255,238,244,.055);
+  transition:transform .22s cubic-bezier(.2,.9,.3,1.2),color .25s,background .25s,border-color .25s;
+}
+.pn-icon svg{width:19px;height:19px}
+.pn-icon:active{transform:scale(.9)}
+.pn-icon:hover{color:var(--p-ink);background:rgba(255,238,244,.10);border-color:rgba(255,193,212,.24)}
+.pn-right{display:flex;align-items:center;gap:8px}
+.pn-center{display:flex;align-items:center;gap:7px;opacity:.42}
+.pn-center span{display:block;width:26px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,231,238,.7))}
+.pn-center span:last-child{background:linear-gradient(90deg,rgba(255,231,238,.7),transparent)}
+.pn-center i{width:4px;height:4px;border-radius:50%;background:rgba(255,231,238,.75)}
+
+/* ————————————— 主舞台 ————————————— */
+.player-stage{
+  position:relative;z-index:1;
+  width:100%;max-width:520px;margin:0 auto;
+  height:100dvh;min-height:0;
+  display:flex;flex-direction:column;
+  padding:calc(62px + var(--safe-top)) 22px calc(30px + env(safe-area-inset-bottom));
+}
+
+/* 标题区 */
+.pm-head{
+  flex:none;text-align:center;position:relative;
+  padding:2px 34px 0;
+}
+.pm-kicker{
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:8.5px;letter-spacing:.28em;color:rgba(255,213,225,.50);
+  text-transform:uppercase;
+}
+.pm-kicker i{width:4px;height:4px;border-radius:50%;background:#ff9fc0;box-shadow:0 0 9px rgba(255,140,175,.9)}
+.pm-title{
+  margin:6px 0 2px;
+  font-family:var(--font-serif,"Songti SC",serif);
+  font-weight:400;font-size:clamp(30px,9.4vw,42px);line-height:1.03;
+  letter-spacing:.01em;
+  color:#fff4f4;
+  text-shadow:0 2px 26px rgba(255,126,166,.24);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pm-artist{
+  font-size:10.5px;letter-spacing:.10em;color:rgba(255,224,233,.62);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pm-sub{
+  margin-top:9px;display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:9px;letter-spacing:.12em;color:rgba(255,218,229,.40);
+}
+.pm-sub em{font-style:normal;opacity:.45}
+.pm-sub .pm-dot{width:3px;height:3px;border-radius:50%;background:rgba(255,160,190,.8);box-shadow:0 0 8px rgba(255,130,168,.75)}
+.pm-hidden{position:absolute!important;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.pm-heart{
+  position:absolute;right:0;top:24px;width:32px;height:32px;border-radius:50%;
+  display:grid;place-items:center;color:rgba(255,228,237,.50);
+  border:1px solid transparent;background:transparent;
+  transition:color .26s,background .26s,border-color .26s,transform .22s;
+}
+.pm-heart svg{width:17px;height:17px}
+.pm-heart.on{color:#ff9fbe;background:rgba(255,150,184,.10);border-color:rgba(255,170,198,.22)}
+.pm-heart:active{transform:scale(.9)}
+
+/* 花瓣舞台 */
+.flower-stage{
+  position:relative;flex:0 0 auto;min-height:0;
+  height:calc(var(--flower) + 30px);
+  display:grid;place-items:center;
+  margin:30px 0 0;
+  isolation:isolate;
+}
+.flower-halo{
+  position:absolute;width:calc(var(--flower) * 1.22);aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle,rgba(255,178,202,.22) 0 22%,rgba(255,116,158,.12) 38%,transparent 68%);
+  filter:blur(10px);
+  animation:haloBreathe 8.5s ease-in-out infinite;
+}
+.flower-glow{
+  position:absolute;width:calc(var(--flower) * .56);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,238,244,.55),rgba(255,154,186,.20) 45%,transparent 72%);
+  filter:blur(12px);opacity:.75;
+  animation:haloBreathe 6.4s ease-in-out infinite reverse;
+}
+.flower-svg{
+  position:absolute;width:var(--flower);height:var(--flower);
+  overflow:visible;
+  /* 整层 SVG 一起慢转，避免逐个分组动画在 Android WebView 合成时丢层；
+     不恢复 drop-shadow / blur，花瓣的消失问题就不会回来。 */
+  filter:none;
+  transform-origin:50% 50%;
+  animation:petalSpin 96s linear infinite;
+  will-change:transform;
+}
+.petal-layer{transform-origin:200px 200px;transform-box:view-box;animation:none!important}
+.petal-gaps line{stroke:var(--p-bg);opacity:.05}
+.petal-layer--outer{animation:none!important}
+.petal-layer--mid{animation:none!important}
+.petal-layer--inner{animation:none!important}
+.petal-glow{opacity:.5;filter:none}
+
+.record{
+  position:relative;width:clamp(78px,22vw,96px);aspect-ratio:1;border-radius:50%;
+  display:grid;place-items:center;z-index:4;
+  background:
+    radial-gradient(circle at 38% 30%,rgba(255,255,255,.34),transparent 32%),
+    radial-gradient(circle,#3a101d 0 24%,#120309 58%,#050103 100%);
+  box-shadow:
+    0 0 0 1px rgba(255,218,230,.20),
+    0 16px 40px rgba(0,0,0,.55),
+    0 0 46px rgba(255,128,166,.20),
+    inset 0 1px 2px rgba(255,255,255,.22);
+  transform-origin:50% 50%;
+  animation:recordSpin 48s linear infinite;
+  animation-play-state:paused;
+}
+.record.playing{animation-play-state:running}
+.record:before{
+  content:"";position:absolute;inset:9%;border-radius:50%;
+  border:1px solid rgba(255,220,230,.14);
+  box-shadow:inset 0 0 22px rgba(0,0,0,.46);
+}
+.record-grooves{
+  position:absolute;inset:15%;border-radius:50%;
+  background:repeating-radial-gradient(circle,rgba(255,230,238,.18) 0 1px,transparent 1px 3.5px);
+  opacity:.45;
+}
+.record img{
+  position:relative;width:64%;height:64%;border-radius:50%;object-fit:cover;
+  box-shadow:0 0 0 1px rgba(255,240,245,.18),0 6px 16px rgba(0,0,0,.55);
+  filter:saturate(.95) brightness(1.06);
+}
+.record-shine{
+  position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:linear-gradient(128deg,rgba(255,255,255,.34) 0 18%,transparent 38%,transparent 64%,rgba(255,190,210,.12) 100%);
+  opacity:.55;
+}
+.record-rim{
+  position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  box-shadow:inset 0 0 0 1px rgba(255,233,239,.24),inset 0 0 12px rgba(255,255,255,.10);
+}
+.flower-caption{
+  position:absolute;bottom:2px;left:50%;transform:translateX(-50%);
+  font-size:7.5px;letter-spacing:.30em;color:rgba(255,214,226,.26);
+  white-space:nowrap;
+}
+
+/* 当前歌词 */
+.now-lyric{
+  flex:none;text-align:center;min-height:22px;margin:50px 10px 4px;
+  font-size:11.5px;letter-spacing:.04em;line-height:1.6;
+  color:rgba(255,232,238,.64);
+  transition:opacity .26s,transform .26s;
+}
+.now-lyric.is-changing{opacity:0;transform:translateY(4px)}
+.now-lyric.is-empty{visibility:hidden}
+.now-lyric span{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+
+/* 底部控制 */
+.transport{flex:none;padding:3px 2px 0;margin-top:auto}
+.tp-time{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.08em;color:rgba(255,224,233,.44);padding:0 3px}
+.tp-range{
+  width:100%;height:24px;margin:2px 0 1px;
+  --p:0%;
+  background:transparent;
+}
+.tp-range::-webkit-slider-runnable-track{
+  height:2px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(255,175,200,.86) var(--p),rgba(255,235,241,.14) var(--p));
+}
+.tp-range::-webkit-slider-thumb{
+  -webkit-appearance:none;width:9px;height:9px;border-radius:50%;margin-top:-3.5px;
+  background:#ffe4ec;border:1px solid rgba(255,145,178,.8);
+  box-shadow:0 0 12px rgba(255,137,172,.55);
+}
+.tp-range::-moz-range-track{height:2px;background:rgba(255,235,241,.14)}
+.tp-range::-moz-range-progress{height:2px;background:rgba(255,175,200,.86)}
+.tp-range::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:50%;background:#ffe4ec}
+
+.tp-row{
+  display:grid;grid-template-columns:46px 46px 62px 46px 46px;
+  align-items:center;justify-content:center;gap:8px;
+  margin-top:3px;
+}
+.tp-btn,.tp-play{
+  border-radius:50%;display:grid;place-items:center;color:rgba(255,233,240,.72);
+  transition:transform .22s cubic-bezier(.2,.9,.3,1.25),color .24s,background .24s,border-color .24s;
+}
+.tp-btn{width:38px;height:38px;justify-self:center;background:transparent;border:1px solid transparent;position:relative}
+.tp-btn svg{width:18px;height:18px}
+.tp-btn:hover{color:#fff;background:rgba(255,238,244,.07)}
+.tp-btn:active{transform:scale(.9)}
+.tp-btn.on{
+  color:var(--p-ac);
+  background:rgba(255,188,209,.10);
+  border-color:rgba(255,196,214,.24);
+  box-shadow:0 0 18px rgba(255,136,172,.10);
+}
+.tp-btn[data-mode="none"]{opacity:.58}
+.tp-side svg{width:21px;height:21px}
+.tp-play{
+  width:58px;height:58px;justify-self:center;
+  color:#2a0a15;
+  background:radial-gradient(circle at 36% 28%,#ffe1e7,#f7b7c8 62%,#e493ab);
+  box-shadow:0 10px 28px rgba(255,128,166,.26),0 2px 0 rgba(255,255,255,.38) inset;
+  border:1px solid rgba(255,255,255,.52);
+}
+.tp-play svg{width:25px;height:25px}
+.tp-play:active{transform:scale(.94)}
+#pauseIcon{width:24px;height:24px}
+.repeat-one,.repeat-all{
+  position:absolute;right:2px;bottom:1px;font-size:7px;font-weight:700;
+  width:11px;height:11px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,190,210,.24);color:#ffe6ee;border:1px solid rgba(255,214,228,.24);
+}
+.repeat-all{font-size:8px;line-height:1}
+.repeat-one[hidden],.repeat-all[hidden]{display:none!important}
+
+/* 旧控件隐藏，但保留 JS 依赖的节点 */
+.player-legacy{position:absolute!important;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+
+/* ————————————— 底部弹层 ————————————— */
+.player-sheet{
+  position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;justify-content:flex-end;
+  background:transparent;
+}
+.player-sheet[hidden]{display:none!important}
+.player-sheet .ps-veil{
+  position:absolute;inset:0;background:rgba(6,1,4,.52);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  opacity:0;transition:opacity .32s ease;
+}
+.player-sheet.is-open .ps-veil{opacity:1}
+.ps-panel{
+  position:relative;z-index:2;max-height:84dvh;
+  margin:0 auto;width:min(100%,520px);
+  border-radius:26px 26px 0 0;
+  padding:8px 20px calc(18px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(37,10,19,.96),rgba(15,3,8,.98));
+  border:1px solid rgba(255,220,232,.10);border-bottom:0;
+  box-shadow:0 -24px 70px rgba(0,0,0,.55);
+  transform:translateY(22px);opacity:0;
+  transition:transform .36s cubic-bezier(.2,.9,.2,1),opacity .3s;
+  overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+}
+.player-sheet.is-open .ps-panel{transform:none;opacity:1}
+.ps-panel--tall{max-height:88dvh;height:80dvh}
+.ps-handle{width:37px;height:3px;border-radius:3px;background:rgba(255,225,235,.22);margin:2px auto 16px}
+.ps-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ps-head h3{font-family:var(--font-serif);font-weight:500;font-size:18px;letter-spacing:.05em;margin:0;color:#fff1f4}
+.ps-head .ps-count{font-size:9px;color:rgba(255,225,235,.40);letter-spacing:.12em;margin-left:6px}
+.ps-close{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:rgba(255,230,238,.56);border:1px solid rgba(255,225,235,.10);background:rgba(255,238,244,.04)}
+.ps-close svg{width:15px;height:15px}
+.ps-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:10px}
+.ps-action{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:12px 6px 10px;border-radius:15px;
+  border:1px solid rgba(255,225,235,.08);background:rgba(255,238,244,.05);
+  color:rgba(255,232,239,.78);font-size:10px;letter-spacing:.06em;
+  transition:background .24s,border-color .24s,transform .22s;
+}
+.ps-action svg{width:20px;height:20px;color:rgba(255,194,214,.84)}
+.ps-action:hover{background:rgba(255,214,228,.10);border-color:rgba(255,190,212,.22)}
+.ps-action:active{transform:scale(.97)}
+.ps-row{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:10px 2px;border-top:1px solid rgba(255,220,232,.07);
+}
+.ps-row:last-child{padding-bottom:2px}
+.ps-row-main{min-width:0}
+.ps-row-main b{display:block;font-size:11.5px;font-weight:500;color:rgba(255,239,244,.86)}
+.ps-row-main em{display:block;margin-top:3px;font-style:normal;font-size:9px;line-height:1.5;color:rgba(255,222,232,.38)}
+.ps-toggle{
+  width:44px;height:26px;border-radius:99px;flex:none;position:relative;
+  border:1px solid rgba(255,222,232,.16);background:rgba(255,238,244,.08);
+  transition:background .26s,border-color .26s;
+}
+.ps-toggle span{
+  position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;
+  background:rgba(255,242,246,.66);transition:transform .28s cubic-bezier(.2,.9,.3,1.2),background .26s;
+}
+.ps-toggle.on{background:rgba(255,156,187,.28);border-color:rgba(255,170,198,.46)}
+.ps-toggle.on span{transform:translateX(18px);background:#ffeaf0}
+.ps-pill{
+  min-width:64px;height:30px;padding:0 12px;border-radius:99px;flex:none;
+  font-size:9.5px;letter-spacing:.06em;color:rgba(255,230,238,.72);
+  border:1px solid rgba(255,220,232,.14);background:rgba(255,238,244,.06);
+}
+.ps-pill[data-state="ready"]{color:#ffd3e0;border-color:rgba(255,150,184,.34);background:rgba(255,140,176,.12)}
+.ps-row--volume{display:block;padding-top:12px}
+.ps-row--volume .ps-row-main{width:100%;min-width:0}
+.ps-row--volume .ps-row-main em{max-width:none;white-space:normal}
+.ps-volume{display:block;width:100%;margin-top:10px;flex:none;--p:55%}
+.ps-volume::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,rgba(255,175,200,.82) var(--p),rgba(255,235,241,.14) var(--p))}
+.ps-volume::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;margin-top:-4px;background:#ffe4ec;border:1px solid rgba(255,145,178,.8)}
+
+/* 队列 */
+.ps-queue{display:flex;flex-direction:column;gap:2px;padding-bottom:6px}
+.ps-queue .track-row{
+  display:flex;align-items:center;gap:10px;padding:8px 4px;border-radius:12px;
+  border:1px solid transparent;transition:background .2s,border-color .2s;
+}
+.ps-queue .track-row:hover{background:rgba(255,238,244,.055);border-color:rgba(255,220,232,.08)}
+.ps-queue .track-row.is-current{background:rgba(255,154,186,.11);border-color:rgba(255,170,198,.18)}
+.ps-queue .tr-cover{width:38px;height:38px;border-radius:9px;object-fit:cover;flex:none;background:rgba(255,255,255,.05)}
+.ps-queue .tr-meta{flex:1;min-width:0}
+.ps-queue .tr-title{font-size:11.5px;color:rgba(255,239,244,.86);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-queue .tr-sub{font-size:8.5px;color:rgba(255,222,232,.38);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-queue .tr-dur{font-size:8.5px;color:rgba(255,222,232,.32);letter-spacing:.06em;flex:none}
+.ps-queue .faint{color:rgba(255,222,232,.32)!important}
+
+/* 歌词 */
+.ps-lyrics{display:flex;flex-direction:column;gap:9px;padding:4px 2px 20px;overflow:auto}
+.ps-lyrics .lyric-line{
+  font-size:13px;line-height:1.55;letter-spacing:.02em;
+  color:rgba(255,228,236,.30);
+  transition:color .3s,transform .3s,opacity .3s;
+  padding:4px 0;transform-origin:left center;
+}
+.ps-lyrics .lyric-line.near{color:rgba(255,228,236,.52)}
+.ps-lyrics .lyric-line.active{color:#fff1f5;font-weight:600;transform:scale(1.02);text-shadow:0 0 18px rgba(255,146,180,.28)}
+
+/* ————————————— 响应式 ————————————— */
+@media (max-height:740px){
+  .player-stage{--flower:min(76vw,306px);padding-top:calc(58px + var(--safe-top))}
+  .flower-stage{height:calc(var(--flower) + 22px);margin-top:16px}
+  .now-lyric{margin-top:24px}
+  .pm-title{font-size:clamp(27px,8.2vw,35px)}
+  .pm-sub{margin-top:7px}
+  .tp-row{grid-template-columns:44px 44px 58px 44px 44px;gap:6px}
+  .tp-play{width:54px;height:54px}
+  .now-lyric{font-size:10.5px}
+}
+@media (max-height:660px){
+  .player-stage{--flower:min(68vw,268px);padding-top:calc(54px + var(--safe-top))}
+  .flower-stage{height:calc(var(--flower) + 16px);margin-top:10px}
+  .now-lyric{margin-top:10px}
+  .pm-kicker,.pm-sub{display:none}
+  .pm-title{font-size:clamp(24px,7.4vw,30px);margin-top:10px}
+  .tp-play{width:50px;height:50px}
+  .tp-play svg{width:22px;height:22px}
+}
+@media (min-width:600px){
+  .player-stage{max-width:560px}
+  .pm-title{font-size:44px}
+  .flower-stage{--flower:min(58vh,380px);height:calc(var(--flower) + 26px);margin-top:14px}
+  .now-lyric{margin-top:26px}
+}
+
+/* 浅色：同一构图，暖象牙 + 玫瑰花瓣 */
+html[data-theme="light"] .player-page{
+  --p-bg:#f7ebe8;
+  --p-bg-2:#f3dedd;
+  --p-ink:#351b22;
+  --p-dim:rgba(72,35,45,.62);
+  --p-faint:rgba(72,35,45,.36);
+  --p-ac:#b94e74;
+  --p-ac-2:#e07895;
+  --p-line:rgba(96,42,55,.12);
+  --p-glass:rgba(255,248,244,.62);
+  --p-btn:rgba(255,255,255,.60);
+  --p-shadow:rgba(104,47,63,.18);
+  background:#f7ebe8!important;
+  color:#351b22;
+}
+html[data-theme="light"] .player-stage-bg{
+  background:
+    radial-gradient(120% 68% at 50% 16%,#fdf1ec 0%,#f6dedb 40%,#f0d6d6 72%,#f7ebe8 100%);
+}
+html[data-theme="light"] .player-stage-bg:after{
+  background:
+    radial-gradient(52% 38% at 50% 44%,rgba(255,164,186,.22),transparent 72%),
+    radial-gradient(80% 46% at 50% 100%,rgba(212,132,152,.12),transparent 74%),
+    linear-gradient(180deg,rgba(255,255,255,.28),transparent 30%,transparent 62%,rgba(244,220,220,.32));
+}
+html[data-theme="light"] .ps-glow--rose{background:radial-gradient(circle,rgba(255,144,170,.30),transparent 68%)}
+html[data-theme="light"] .ps-glow--wine{background:radial-gradient(circle,rgba(206,112,136,.24),transparent 66%)}
+html[data-theme="light"] .ps-noise{opacity:.08}
+html[data-theme="light"] .player-nav{
+  background:linear-gradient(180deg,rgba(255,250,246,.46),rgba(247,235,232,.18) 64%,rgba(247,235,232,0));
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html[data-theme="light"] .player-page .pn-icon{
+  color:rgba(60,30,38,.72)!important;background:rgba(255,255,255,.66)!important;
+  border-color:rgba(110,55,70,.12)!important;
+}
+html[data-theme="light"] .player-page #queueJump,html[data-theme="light"] .player-page #moreBtn{
+  color:rgba(60,30,38,.72)!important;background:rgba(255,255,255,.66)!important;
+  border-color:rgba(110,55,70,.12)!important;
+}
+html[data-theme="light"] .pn-center span{background:linear-gradient(90deg,transparent,rgba(90,45,58,.38))}
+html[data-theme="light"] .pn-center span:last-child{background:linear-gradient(90deg,rgba(90,45,58,.38),transparent)}
+html[data-theme="light"] .pn-center i{background:rgba(160,76,100,.6)}
+html[data-theme="light"] .pm-kicker{color:rgba(150,70,92,.56)}
+html[data-theme="light"] .pm-kicker i{background:#e28aa5;box-shadow:0 0 8px rgba(210,110,140,.6)}
+html[data-theme="light"] .pm-title{color:#43202a!important;text-shadow:0 2px 24px rgba(255,255,255,.6)}
+html[data-theme="light"] .pm-artist{color:rgba(80,40,51,.58)}
+html[data-theme="light"] .pm-sub{color:rgba(90,45,55,.42)}
+html[data-theme="light"] .pm-sub .pm-dot{background:rgba(205,105,135,.8);box-shadow:0 0 8px rgba(220,130,155,.55)}
+html[data-theme="light"] .pm-heart{color:rgba(90,45,55,.50)}
+html[data-theme="light"] .pm-heart.on{color:#b94e74;background:rgba(210,120,146,.12);border-color:rgba(200,110,140,.24)}
+html[data-theme="light"] .flower-halo{background:radial-gradient(circle,rgba(255,162,184,.22) 0 24%,rgba(230,130,155,.12) 40%,transparent 68%)}
+html[data-theme="light"] .flower-glow{background:radial-gradient(circle,rgba(255,250,246,.82),rgba(255,178,196,.26) 46%,transparent 72%)}
+html[data-theme="light"] .flower-svg{filter:none!important}
+html[data-theme="light"] .record{
+  background:
+    radial-gradient(circle at 38% 30%,rgba(255,255,255,.62),transparent 32%),
+    radial-gradient(circle,#ecd5d7 0 24%,#b994a0 58%,#9a7580 100%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.55),0 16px 36px rgba(120,60,78,.26),0 0 42px rgba(219,142,162,.22),inset 0 1px 2px rgba(255,255,255,.6);
+}
+html[data-theme="light"] .record:before{border-color:rgba(255,255,255,.32);box-shadow:inset 0 0 22px rgba(120,60,78,.18)}
+html[data-theme="light"] .record-grooves{background:repeating-radial-gradient(circle,rgba(255,255,255,.38) 0 1px,transparent 1px 3.5px);opacity:.6}
+html[data-theme="light"] .record img{filter:saturate(.92) brightness(1.02);box-shadow:0 0 0 1px rgba(255,255,255,.5),0 6px 16px rgba(120,60,78,.24)}
+html[data-theme="light"] .flower-caption{color:rgba(120,62,78,.30)}
+html[data-theme="light"] .now-lyric{color:rgba(80,38,48,.62)}
+html[data-theme="light"] .tp-time{color:rgba(80,38,48,.46)}
+html[data-theme="light"] .tp-range::-webkit-slider-runnable-track{background:linear-gradient(90deg,rgba(196,92,124,.86) var(--p),rgba(120,60,75,.14) var(--p))}
+html[data-theme="light"] .tp-range::-webkit-slider-thumb{background:#fff;border-color:#c46b85;box-shadow:0 0 10px rgba(196,100,128,.32)}
+html[data-theme="light"] .tp-btn{color:rgba(74,36,46,.66)}
+html[data-theme="light"] .tp-btn:hover{background:rgba(255,255,255,.58);color:#43202a}
+html[data-theme="light"] .tp-btn.on{
+  color:#b34f74;
+  background:rgba(190,100,130,.10);
+  border-color:rgba(190,110,136,.22);
+}
+html[data-theme="light"] .tp-play{
+  color:#fff8f3;background:radial-gradient(circle at 36% 28%,#e7a7b8,#cd7791 62%,#b65d79);
+  box-shadow:0 10px 26px rgba(180,90,116,.26),0 2px 0 rgba(255,255,255,.52) inset;border-color:rgba(255,255,255,.64);
+}
+html[data-theme="light"] .repeat-one,html[data-theme="light"] .repeat-all{background:rgba(190,100,130,.16);color:#5b2534;border-color:rgba(190,110,136,.28)}
+html[data-theme="light"] .player-sheet .ps-veil{background:rgba(247,235,232,.42);backdrop-filter:blur(12px)}
+html[data-theme="light"] .ps-panel{
+  background:linear-gradient(180deg,rgba(255,250,246,.98),rgba(250,234,230,.98));
+  border-color:rgba(120,60,78,.12);box-shadow:0 -24px 70px rgba(120,60,78,.18);color:#43202a;
+}
+html[data-theme="light"] .ps-handle{background:rgba(120,60,78,.18)}
+html[data-theme="light"] .ps-head h3{color:#43202a}
+html[data-theme="light"] .ps-close{color:rgba(80,38,48,.62);border-color:rgba(120,60,78,.12);background:rgba(255,255,255,.5)}
+html[data-theme="light"] .ps-action{color:rgba(80,38,48,.72);border-color:rgba(120,60,78,.10);background:rgba(255,255,255,.44)}
+html[data-theme="light"] .ps-action svg{color:#b05474}
+html[data-theme="light"] .ps-row{border-top-color:rgba(120,60,78,.08)}
+html[data-theme="light"] .ps-row-main b{color:#43202a}
+html[data-theme="light"] .ps-row-main em{color:rgba(90,45,55,.40)}
+html[data-theme="light"] .ps-toggle{border-color:rgba(120,60,78,.16);background:rgba(120,60,78,.08)}
+html[data-theme="light"] .ps-toggle span{background:rgba(255,255,255,.9)}
+html[data-theme="light"] .ps-toggle.on{background:rgba(190,100,130,.24);border-color:rgba(190,100,130,.4)}
+html[data-theme="light"] .ps-pill{color:rgba(80,38,48,.68);border-color:rgba(120,60,78,.14);background:rgba(255,255,255,.5)}
+html[data-theme="light"] .ps-queue .tr-title{color:#43202a}
+html[data-theme="light"] .ps-queue .tr-sub{color:rgba(90,45,55,.40)}
+html[data-theme="light"] .ps-queue .tr-dur{color:rgba(90,45,55,.34)}
+html[data-theme="light"] .ps-queue .track-row.is-current{background:rgba(210,120,146,.12);border-color:rgba(200,110,140,.18)}
+html[data-theme="light"] .ps-lyrics .lyric-line{color:rgba(80,38,48,.28)}
+html[data-theme="light"] .ps-lyrics .lyric-line.near{color:rgba(80,38,48,.50)}
+html[data-theme="light"] .ps-lyrics .lyric-line.active{color:#43202a;text-shadow:0 0 16px rgba(255,255,255,.7)}
+
+/* 全面屏 / 动态 */
+@keyframes psGlow{0%,100%{transform:translate3d(0,0,0) scale(1);opacity:.46}50%{transform:translate3d(1.5%,-1.5%,0) scale(1.06);opacity:.62}}
+@keyframes haloBreathe{0%,100%{transform:scale(1);opacity:.68}50%{transform:scale(1.05);opacity:.86}}
+@keyframes flowerBreathe{0%,100%{transform:scale(1) rotate(0deg)}50%{transform:scale(1.025) rotate(.6deg)}}
+@keyframes petalSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes recordSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes recordFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.012)}}
+
+.player-page .reveal{opacity:1;transform:none}
+.player-page.stage-in .pm-head{animation:stageIn .78s .04s both cubic-bezier(.2,.8,.25,1)}
+/* 花环舞台包含 200+ SVG 节点与多层 screen 混合，整块做 opacity 入场会
+   被迫离屏合成一整屏纹理；只保留轻量位移，首帧不再整块重新栅格化。 */
+.player-page.stage-in .flower-stage{animation:stageInSoft 1.05s .18s both cubic-bezier(.2,.8,.25,1)}
+.player-page.stage-in .now-lyric{animation:stageIn .85s .32s both cubic-bezier(.2,.8,.25,1)}
+.player-page.stage-in .transport{animation:stageIn .9s .42s both cubic-bezier(.2,.8,.25,1)}
+@keyframes stageInSoft{from{transform:translateY(14px)}to{transform:none}}
+@keyframes stageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+  .player-page .ps-glow,.flower-halo,.flower-glow,.flower-svg,.petal-layer,.record,.player-page.stage-in *{animation:none!important}
+  .player-page.stage-in .pm-head,.player-page.stage-in .now-lyric,.player-page.stage-in .transport{opacity:1!important;transform:none!important}
+}
+
+/* “减少动效”下只保留播放页最核心的唱片旋转，并且让它严格跟随播放状态：
+   暂停时停住，播放时以更低频的 96s 旋转；其他光晕/入场动画仍关闭。 */
+html[data-reduce-motion="on"] .player-page .flower-svg{
+  animation:petalSpin 96s linear infinite!important;
+}
+html[data-reduce-motion="on"] .player-page .record{
+  animation:recordSpin 96s linear infinite!important;
+  animation-play-state:paused!important;
+}
+html[data-reduce-motion="on"] .player-page .record.playing{
+  animation-play-state:running!important;
+}
+
+/* ============================================================
+   1.1.7 · 星芒曼陀罗（参考图视觉重制）
+   全屏细射线 + 多层星盘 + 中心唱片；所有动画只动整层 transform，
+   不在移动端逐元素做 blur/drop-shadow。
+   ============================================================ */
+
+.player-stage-bg{
+  background:
+    radial-gradient(130% 92% at 50% 42%, #741d39 0%, #430d20 28%, #1c0610 58%, #0a0206 82%, #050104 100%);
+}
+.ps-rays{
+  position:absolute;left:var(--ray-x,50%);top:var(--ray-y,43%);width:132vmax;height:132vmax;
+  transform:translate(-50%,-50%) rotate(0deg);
+  transform-origin:50% 50%;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 50%,
+      rgba(255,167,196,.094) 0deg 1.15deg,
+      rgba(0,0,0,0) 1.15deg 6.6deg,
+      rgba(255,96,145,.040) 6.6deg 7.5deg,
+      rgba(0,0,0,0) 7.5deg 13.5deg),
+    repeating-conic-gradient(from 11deg at 50% 50%,
+      rgba(255,218,231,.030) 0deg .42deg,
+      rgba(0,0,0,0) .42deg 5.2deg);
+  -webkit-mask:radial-gradient(circle at 50% 50%,#000 0 9%,rgba(0,0,0,.88) 24%,rgba(0,0,0,.34) 48%,transparent 70%);
+  mask:radial-gradient(circle at 50% 50%,#000 0 9%,rgba(0,0,0,.88) 24%,rgba(0,0,0,.34) 48%,transparent 70%);
+  opacity:.60;pointer-events:none;
+  animation:psRays 150s linear infinite;will-change:transform;
+}
+.ps-starfield{
+  position:absolute;inset:0;opacity:.32;pointer-events:none;
+  background-image:
+    radial-gradient(1.2px 1.2px at 18% 28%,rgba(255,235,241,.85),transparent 60%),
+    radial-gradient(1px 1px at 82% 18%,rgba(255,183,205,.7),transparent 60%),
+    radial-gradient(1.4px 1.4px at 66% 74%,rgba(255,226,235,.55),transparent 60%),
+    radial-gradient(1px 1px at 38% 84%,rgba(255,158,187,.6),transparent 60%),
+    radial-gradient(.8px .8px at 8% 68%,rgba(255,230,238,.5),transparent 60%),
+    radial-gradient(.9px .9px at 91% 61%,rgba(255,211,225,.45),transparent 60%);
+  background-size:47vmax 47vmax,39vmax 39vmax,53vmax 53vmax,44vmax 44vmax,36vmax 36vmax,59vmax 59vmax;
+  background-position:0 0,14vmax 8vmax,32vmax 22vmax,8vmax 38vmax,56vmax 41vmax,22vmax 55vmax;
+}
+.star-orbit{
+  position:absolute;left:50%;top:50%;width:calc(var(--flower) * 1.035);aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;
+  border:1px dashed rgba(255,197,216,.20);
+  box-shadow:0 0 0 1px rgba(255,235,242,.035),0 0 24px rgba(255,113,156,.10);
+  pointer-events:none;
+  animation:orbitSpin 110s linear infinite reverse;
+  will-change:transform;
+}
+.flower-halo{
+  width:calc(var(--flower) * 1.34);
+  background:
+    radial-gradient(circle,rgba(255,198,216,.22) 0 17%,rgba(255,112,153,.13) 34%,rgba(102,10,38,.06) 54%,transparent 70%);
+  filter:none;
+  opacity:.94;
+  animation:starHalo 7.8s ease-in-out infinite;
+}
+.flower-glow{
+  width:calc(var(--flower) * .46);
+  background:radial-gradient(circle,rgba(255,244,247,.42),rgba(255,153,186,.17) 44%,transparent 72%);
+  filter:none;
+  opacity:.7;
+  animation:starHalo 5.6s ease-in-out infinite reverse;
+}
+.flower-svg{
+  width:calc(var(--flower) * 1.04);height:calc(var(--flower) * 1.04);
+  animation:petalSpin 120s linear infinite;
+}
+.star-core{filter:none}
+.star-rays line{stroke-linecap:round}
+.star-fine line{stroke-linecap:round}
+.star-webs path{stroke-linejoin:round}
+.star-beams path{stroke:rgba(255,205,221,.10);stroke-width:.3}
+.star-tips circle{filter:none}
+.star-inner path{stroke-linejoin:round}
+.record{
+  width:clamp(86px,23vw,108px);
+  background:
+    radial-gradient(circle at 34% 27%,rgba(255,255,255,.45),transparent 28%),
+    radial-gradient(circle,#461221 0 23%,#18040b 58%,#050103 100%);
+  box-shadow:
+    0 0 0 1px rgba(255,228,237,.28),
+    0 0 0 8px rgba(21,4,10,.58),
+    0 0 0 9px rgba(255,211,225,.10),
+    0 20px 50px rgba(0,0,0,.58),
+    0 0 58px rgba(255,112,153,.24),
+    inset 0 1px 2px rgba(255,255,255,.26);
+}
+.record:before{inset:8%;border-color:rgba(255,229,238,.18)}
+.record-grooves{opacity:.5}
+.record img{filter:saturate(.94) brightness(1.08)}
+.flower-caption{color:rgba(255,213,226,.32)}
+
+@keyframes psRays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes orbitSpin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(-360deg)}}
+@keyframes starHalo{0%,100%{opacity:.52;transform:translateY(0) scale(.985)}50%{opacity:.9;transform:translateY(-3px) scale(1.02)}}
+
+/* 桌面端：左栏叙事 + 右栏全屏星盘。不是把手机列简单放大。 */
+@media (min-width: 980px) and (min-height: 620px){
+  .player-stage{
+    max-width:1360px;
+    width:100%;
+    padding:calc(90px + var(--safe-top)) clamp(42px,6vw,96px) clamp(34px,5vh,58px);
+    display:grid;
+    grid-template-columns:minmax(300px, 390px) minmax(0, 1fr);
+    grid-template-rows:auto auto 1fr;
+    grid-template-areas:
+      "head flower"
+      "lyric flower"
+      "transport flower";
+    column-gap:clamp(28px,5vw,72px);
+    align-items:center;
+  }
+  .pm-head{
+    grid-area:head;
+    align-self:end;
+    text-align:left;
+    padding:0 26px 0 8px;
+    max-width:420px;
+  }
+  .pm-head:before{
+    content:"";position:absolute;left:-18px;top:4px;width:1px;height:calc(100% - 10px);
+    background:linear-gradient(180deg,transparent,rgba(255,178,201,.34) 18%,rgba(255,178,201,.10) 76%,transparent);
+  }
+  .pm-kicker{font-size:9px;letter-spacing:.32em}
+  .pm-title{
+    margin:10px 0 5px;
+    font-size:clamp(42px,4.3vw,68px);
+    line-height:1.01;
+    letter-spacing:.01em;
+    white-space:normal;
+  }
+  .pm-artist{font-size:12px;letter-spacing:.12em}
+  .pm-sub{margin-top:12px;justify-content:flex-start;font-size:9.5px}
+  .pm-heart{right:0;top:0;width:38px;height:38px}
+  .pm-heart svg{width:19px;height:19px}
+  .flower-stage{
+    grid-area:flower;
+    grid-row:1 / 4;
+    width:100%;
+    height:100%;
+    min-height:0;
+    margin:0;
+    --flower:min(67vh, 660px);
+    align-self:center;
+  }
+  .flower-caption{bottom:0}
+  .star-orbit{width:calc(var(--flower) * 1.035)}
+  .now-lyric{
+    grid-area:lyric;
+    align-self:start;
+    margin:clamp(22px,4vh,52px) 0 0 8px;
+    text-align:left;
+    max-width:410px;
+    font-size:13px;
+    min-height:24px;
+  }
+  .now-lyric span{max-width:100%}
+  .transport{
+    grid-area:transport;
+    align-self:end;
+    width:100%;
+    max-width:410px;
+    margin:0 0 0 8px;
+    padding:0;
+  }
+  .tp-time{font-size:10px;padding:0 4px}
+  .tp-range{height:28px}
+  .tp-row{grid-template-columns:52px 52px 70px 52px 52px;gap:10px;margin-top:8px}
+  .tp-btn{width:44px;height:44px}
+  .tp-btn svg{width:20px;height:20px}
+  .tp-side svg{width:23px;height:23px}
+  .tp-play{width:66px;height:66px}
+  .tp-play svg{width:29px;height:29px}
+  .record{width:clamp(112px, 11vw, 158px)}
+  .ps-panel{width:min(100%,680px);border-radius:28px 28px 0 0}
+}
+
+/* 超宽屏：星盘再大一点，左栏保持可读 */
+@media (min-width: 1500px) and (min-height: 760px){
+  .player-stage{max-width:1520px;grid-template-columns:minmax(340px,430px) minmax(0,1fr)}
+  .flower-stage{--flower:min(72vh,760px)}
+}
+
+/* 笔记本矮屏：保留桌面分栏但压低标题与星盘 */
+@media (min-width: 980px) and (max-height: 720px){
+  .player-stage{padding-top:calc(74px + var(--safe-top));padding-bottom:26px}
+  .pm-title{font-size:clamp(34px,3.5vw,48px)}
+  .flower-stage{--flower:min(62vh,520px)}
+  .now-lyric{margin-top:18px}
+}
+
+/* 浅色：暖象牙底 + 酒红细线星盘，不再走“粉色棉花糖” */
+html[data-theme="light"] .player-stage-bg{
+  background:
+    radial-gradient(130% 90% at 50% 42%, #f8d9dc 0%, #f2cccc 23%, #f7e8df 54%, #fbf2e9 82%, #f7ebe8 100%);
+}
+html[data-theme="light"] .ps-rays{
+  background:
+    repeating-conic-gradient(from 0deg at 50% 50%,
+      rgba(164,50,88,.11) 0deg 1.05deg,
+      rgba(0,0,0,0) 1.05deg 6.5deg,
+      rgba(164,50,88,.045) 6.5deg 7.4deg,
+      rgba(0,0,0,0) 7.4deg 13.5deg),
+    repeating-conic-gradient(from 11deg at 50% 50%,
+      rgba(120,58,76,.035) 0deg .4deg,
+      rgba(0,0,0,0) .4deg 5.1deg);
+  opacity:.54;
+}
+html[data-theme="light"] .ps-starfield{opacity:.26}
+html[data-theme="light"] .star-orbit{border-color:rgba(155,62,89,.22);box-shadow:0 0 22px rgba(181,90,118,.08)}
+html[data-theme="light"] .flower-halo{
+  background:radial-gradient(circle,rgba(255,244,239,.72) 0 17%,rgba(192,105,132,.14) 35%,rgba(141,50,80,.06) 56%,transparent 70%);
+}
+html[data-theme="light"] .flower-glow{
+  background:radial-gradient(circle,rgba(255,255,252,.76),rgba(225,151,173,.20) 46%,transparent 72%);
+}
+html[data-theme="light"] .record{
+  background:
+    radial-gradient(circle at 34% 27%,rgba(255,255,255,.72),transparent 28%),
+    radial-gradient(circle,#f4dfe2 0 23%,#c9a5ad 58%,#9a747e 100%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.64),0 0 0 8px rgba(120,59,77,.18),0 0 0 9px rgba(255,255,255,.24),0 20px 46px rgba(120,60,78,.26),0 0 54px rgba(202,126,146,.22);
+}
+html[data-theme="light"] .player-page .pm-title{color:#43202a!important}
+html[data-theme="light"] .player-page .flower-svg{filter:none!important}
+
+/* 性能与动效降级：只让 SVG 保持极慢旋转，背景射线停转 */
+html[data-perf="low"] .ps-rays,
+html[data-perf="low"] .star-field,
+html[data-perf="low"] .star-orbit,
+html[data-reduce-motion="on"] .ps-rays,
+html[data-reduce-motion="on"] .star-orbit,
+html[data-reduce-motion="on"] .flower-halo,
+html[data-reduce-motion="on"] .flower-glow{animation:none!important}
+
+/* 花瓣层：叠在射线上方，用 screen 混色让粉色发光但不糊。 */
+.star-petals{mix-blend-mode:screen;opacity:.94}
+.star-petals path{stroke-linecap:round}
+html[data-theme="light"] .star-petals{mix-blend-mode:multiply;opacity:.70}
+/* 调试：先压低背景扇形，检查花瓣层 */
+
+
+.star-veins{opacity:.72;mix-blend-mode:screen}
+html[data-theme="light"] .star-veins{mix-blend-mode:multiply;opacity:.56}
+
+/* 1.1.7 星芒花环：用透明花瓣图层替换 100+ SVG 花瓣路径，
+   手机上少一层逐帧几何计算，电脑端保留 4K 级花瓣纹理。 */
+.star-lace{
+  position:absolute;left:50%;top:50%;width:calc(var(--flower) * 1.22);height:calc(var(--flower) * 1.22);
+  object-fit:contain;transform:translate(-50%,-50%);transform-origin:50% 50%;
+  mix-blend-mode:screen;opacity:.96;pointer-events:none;user-select:none;
+  animation:laceSpin 132s linear infinite;will-change:transform;
+}
+.star-petals{display:none}
+.ps-wreath{
+  position:absolute;left:50%;top:50%;width:148vmax;height:148vmax;object-fit:contain;
+  transform:translate(-50%,-50%);opacity:.17;mix-blend-mode:screen;pointer-events:none;
+  filter:blur(2px) saturate(1.08);animation:wreathDrift 260s linear infinite;
+}
+@keyframes laceSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes wreathDrift{to{transform:translate(-50%,-50%) rotate(-360deg)}}
+html[data-theme="light"] .star-lace{mix-blend-mode:normal;opacity:.92;filter:saturate(.92) brightness(1.06)}
+html[data-theme="light"] .ps-wreath{mix-blend-mode:multiply;opacity:.12;filter:blur(2px) saturate(.9)}
+html[data-reduce-motion="on"] .star-lace{animation:none!important;transform:translate(-50%,-50%) rotate(0)}
+html[data-reduce-motion="on"] .ps-wreath{animation:none!important}
+html[data-perf="low"] .ps-wreath{display:none}
+html[data-perf="low"] .star-lace{animation:none!important}
+@media (max-width:640px){
+  .ps-wreath{opacity:.14}
+}
+
+/* 1.1.7 收口：背景花环只做隐约纹理，前景花环与唱片孔对齐 */
+.player-stage-bg{overflow:hidden}
+.ps-wreath{width:112vmax;height:112vmax;opacity:.07;filter:blur(3px) saturate(1.05)}
+.star-lace{width:calc(var(--flower) * .92);height:calc(var(--flower) * .92);opacity:.88}
+
+/* 1.1.7 浅色播放器收口：压低全屏花环纹理、提高进度与控制区可读性。 */
+html[data-theme="light"] .player-stage-bg{
+  background:
+    radial-gradient(130% 86% at 50% 38%, #fbe7e6 0%, #f5d5d8 28%, #f8e7df 62%, #fbf2e9 100%);
+}
+html[data-theme="light"] .player-stage-bg:after{
+  background:
+    linear-gradient(90deg,rgba(255,250,246,.42) 0%,rgba(255,250,246,.14) 34%,transparent 64%),
+    radial-gradient(50% 36% at 50% 46%,rgba(255,255,255,.18),transparent 70%),
+    linear-gradient(180deg,rgba(255,255,255,.40) 0%,transparent 24%,transparent 62%,rgba(247,228,224,.30) 100%);
+}
+html[data-theme="light"] .ps-rays{opacity:.46}
+html[data-theme="light"] .ps-wreath{mix-blend-mode:multiply;opacity:.045}
+html[data-theme="light"] .flower-caption{color:rgba(102,48,64,.36)!important}
+html[data-theme="light"] .tp-time{color:rgba(77,33,45,.68)!important;font-weight:500}
+html[data-theme="light"] .tp-range::-webkit-slider-runnable-track{
+  background:linear-gradient(90deg,#b4436a var(--p),rgba(92,40,54,.24) var(--p))!important;
+}
+html[data-theme="light"] .tp-range::-webkit-slider-thumb{
+  background:#fff;border-color:#a93f64;box-shadow:0 0 10px rgba(180,70,105,.36);
+}
+html[data-theme="light"] .tp-btn{color:rgba(64,26,38,.82)!important}
+html[data-theme="light"] .tp-play{
+  background:radial-gradient(circle at 36% 28%,#e7a7b8,#c96380 66%,#a94760);
+  box-shadow:0 10px 28px rgba(168,68,98,.34),0 2px 0 rgba(255,255,255,.58) inset;
+}
+html[data-theme="light"] .now-lyric{color:rgba(70,30,42,.74)!important}
+
+/* 1.1.7 性能与可读性收口：4K 桌面不再把背景花环铺到 4000px+，
+   时间字放大一号，进度线加粗到 3px。 */
+.ps-wreath{
+  width:min(112vmax,2000px)!important;
+  height:min(112vmax,2000px)!important;
+}
+.player-page .tp-time{font-size:10px}
+@media (min-width:980px){
+  .player-page .tp-time{font-size:11px}
+  .tp-range::-webkit-slider-runnable-track{height:3px}
+  .tp-range::-webkit-slider-thumb{width:11px;height:11px;margin-top:-4px}
+}
+
+/* 1.1.7 · Shotput 参考定稿：透明霓虹星爆 + 全屏曼陀罗背景。
+   前景星芒与唱片孔精确对齐；背景用同一素材放大做整屏纹理，
+   只转整层 transform，手机/电脑都不逐元素重绘。 */
+.star-lace{
+  width:calc(var(--flower) * 1.04)!important;
+  height:calc(var(--flower) * 1.04)!important;
+  opacity:.92!important;
+  mix-blend-mode:screen;
+  animation:laceSpin 180s linear infinite!important;
+}
+.ps-wreath{
+  left:50%;top:var(--wreath-y,46%);
+  width:min(124vmax,2400px)!important;
+  height:min(124vmax,2400px)!important;
+  opacity:.11!important;
+  mix-blend-mode:screen;
+  filter:blur(2.5px) saturate(1.04);
+  animation:wreathDrift 320s linear infinite;
+}
+html[data-theme="light"] .star-lace{
+  mix-blend-mode:normal!important;
+  opacity:.80!important;
+  filter:saturate(.86) brightness(1.04)!important;
+}
+html[data-theme="light"] .ps-wreath{
+  mix-blend-mode:multiply!important;
+  opacity:.075!important;
+  filter:blur(2px) saturate(.84)!important;
+}
+html[data-perf="low"] .star-lace,
+html[data-perf="low"] .ps-wreath{animation:none!important}
+@media (min-width:980px) and (min-height:620px){
+  .star-lace{width:calc(var(--flower) * 1.02)!important;height:calc(var(--flower) * 1.02)!important}
+}
+
+/* 手机端星盘放大到参考图的“4 倍唱片直径”，电脑端保持右侧大星盘。 */
+.star-petal{
+  position:absolute;left:50%;top:50%;
+  width:calc(var(--flower) * 1.48);height:calc(var(--flower) * 1.48);
+  transform:translate(-50%,-50%);object-fit:contain;pointer-events:none;user-select:none;
+  transform-origin:50% 50%;mix-blend-mode:screen;opacity:.56;
+  animation:laceSpin 240s linear infinite reverse;will-change:transform;
+}
+.star-lace{
+  width:calc(var(--flower) * 1.38)!important;
+  height:calc(var(--flower) * 1.38)!important;
+  opacity:.80!important;
+}
+.ps-wreath{max-width:none!important;max-height:none!important}
+html[data-theme="light"] .star-petal{mix-blend-mode:multiply!important;opacity:.40!important;filter:saturate(.92)}
+html[data-perf="low"] .star-petal{animation:none!important}
+@media (min-width:980px) and (min-height:620px){
+  .star-petal{width:calc(var(--flower) * 1.16);height:calc(var(--flower) * 1.16)}
+  .star-lace{width:calc(var(--flower) * 1.04)!important;height:calc(var(--flower) * 1.04)!important}
+}
+
+/* 浅色星芒最后一档：从“白雾”改为清晰玫瑰线稿，保证电脑端也看得见。 */
+html[data-theme="light"] .star-lace{
+  mix-blend-mode:multiply!important;opacity:.72!important;
+  filter:saturate(1.02) contrast(1.02)!important;
+}
+html[data-theme="light"] .star-petal{
+  mix-blend-mode:multiply!important;opacity:.52!important;
+  filter:saturate(.96) contrast(1.02)!important;
+}
+html[data-theme="light"] .flower-caption{color:rgba(96,44,60,.46)!important}
+html[data-theme="light"] .tp-time{color:rgba(62,25,37,.82)!important;font-weight:600}
+html[data-theme="light"] .tp-range::-webkit-slider-runnable-track{
+  background:linear-gradient(90deg,#a8355d var(--p),rgba(79,32,45,.32) var(--p))!important;
+}
+html[data-theme="light"] .tp-btn{color:rgba(54,20,32,.88)!important}
+
+/* ==========================================================================
+   1.1.15 · 播放器控制条重做 + 更明显的舞台动效
+   ——————————————————————————————————————————————————————————————
+   控制条按参考稿：左侧圆形循环片（角标 1/∞）、上一首、粉色大播放、
+   下一首、右侧队列片；进度条改暖金细线 + 发光滑钮。
+   动效：唱片 19s/圈、花瓣舞台 40s/圈，叠加轨道环、脉冲光环和浮尘，
+   让“正在播放”一眼可见；低性能档只保留最基础的自转。
+   ========================================================================== */
+
+.transport{padding:8px 2px 0}
+.tp-time{font-size:9.5px;letter-spacing:.10em;color:rgba(255,226,208,.52);padding:0 4px}
+.tp-range{height:26px;margin:1px 0 2px}
+.tp-range::-webkit-slider-runnable-track{
+  height:3px;border-radius:99px;
+  background:linear-gradient(90deg,#f8c07a var(--p),rgba(255,236,221,.16) var(--p));
+}
+.tp-range::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;margin-top:-5.5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff4dc,#f8c07a 58%,#e39a4f);
+  border:1px solid rgba(255,255,255,.58);
+  box-shadow:0 0 0 4px rgba(248,183,116,.14),0 0 16px rgba(248,170,100,.55);
+}
+.tp-range::-moz-range-track{height:3px;border-radius:99px;background:rgba(255,236,221,.16)}
+.tp-range::-moz-range-progress{height:3px;border-radius:99px;background:#f8c07a}
+.tp-range::-moz-range-thumb{width:14px;height:14px;border:0;background:#f8c07a;box-shadow:0 0 14px rgba(248,170,100,.55)}
+
+.transport .tp-row{
+  grid-template-columns:58px 52px 74px 52px 58px;
+  gap:12px;margin-top:8px;
+}
+.tp-chip{
+  width:46px;height:46px;border-radius:50%;justify-self:center;
+  display:grid;place-items:center;position:relative;
+  color:rgba(255,238,228,.74);
+  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.02));
+  border:1px solid rgba(255,228,210,.16);
+  box-shadow:0 8px 20px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.16);
+  transition:transform .22s cubic-bezier(.2,.9,.3,1.25),color .24s,border-color .24s,background .24s,box-shadow .24s;
+}
+.tp-chip svg{width:20px;height:20px}
+.tp-chip:active{transform:scale(.9)}
+.tp-chip:hover{color:#fff6ee}
+.tp-chip.on{
+  color:#ffd9a8;border-color:rgba(255,193,132,.38);
+  background:radial-gradient(circle at 50% 28%,rgba(255,196,132,.20),rgba(255,150,96,.06));
+  box-shadow:0 0 24px rgba(255,168,104,.18),inset 0 1px 0 rgba(255,255,255,.2);
+}
+.tp-chip[data-mode="none"]{opacity:.6}
+.tp-chip--queue{color:rgba(255,238,228,.62)}
+
+.tp-chip .repeat-one,.tp-chip .repeat-all{
+  right:-3px;bottom:-2px;width:17px;height:17px;
+  font-size:9px;font-weight:700;
+  background:linear-gradient(150deg,#ffd9a4,#eda65f);
+  color:#3c1b08;border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 3px 8px rgba(0,0,0,.35);
+}
+.tp-chip .repeat-all{font-size:10px;line-height:1}
+
+.transport .tp-play{
+  width:72px;height:72px;position:relative;
+  background:radial-gradient(circle at 36% 26%,#fff2f4,#ffc0ce 55%,#ef95ab);
+  border:1px solid rgba(255,255,255,.62);
+  box-shadow:
+    0 16px 36px rgba(255,110,145,.30),
+    0 0 46px rgba(255,140,170,.20),
+    inset 0 1px 2px rgba(255,255,255,.6);
+  transition:transform .22s cubic-bezier(.2,.9,.3,1.3),box-shadow .3s;
+}
+.transport .tp-play svg{width:27px;height:27px;position:relative;z-index:2}
+.transport .tp-play:active{transform:scale(.94)}
+.tp-play-halo{
+  position:absolute;inset:-9px;border-radius:50%;
+  border:1px solid rgba(255,196,208,.26);opacity:0;
+  transition:opacity .32s;pointer-events:none;
+}
+.tp-play.is-playing .tp-play-halo{
+  opacity:1;animation:playHalo 2.8s ease-out infinite;
+}
+@keyframes playHalo{
+  0%{transform:scale(.9);opacity:.62}
+  70%{transform:scale(1.2);opacity:0}
+  100%{transform:scale(1.2);opacity:0}
+}
+
+/* ——— 舞台动效 ——— */
+/* 只保留唱片旋转。旧版再叠一条 filter:brightness() 关键帧，会让唱片
+   每帧重新栅格化；在透明桌面窗口下这一层尤其容易掉帧。 */
+.record{
+  animation:recordSpin 19s linear infinite;
+  animation-play-state:paused;
+}
+.record.playing{animation-play-state:running}
+.record::after{
+  content:"";position:absolute;inset:-7px;border-radius:50%;pointer-events:none;
+  border:1px solid rgba(255,193,208,.20);
+  box-shadow:0 0 26px rgba(255,140,170,.16);
+  animation:discRing 4.4s ease-in-out infinite;
+}
+@keyframes discRing{0%,100%{transform:scale(1);opacity:.42}50%{transform:scale(1.06);opacity:.8}}
+
+.flower-svg{animation-duration:40s}
+.star-petal{animation-duration:120s}
+.flower-halo{animation-duration:6.4s}
+.flower-glow{animation-duration:4.6s}
+.flower-stage::after{
+  content:"";position:absolute;z-index:2;pointer-events:none;
+  width:calc(var(--flower) * 1.16);aspect-ratio:1;border-radius:50%;
+  background:conic-gradient(from 0deg,
+    rgba(255,198,218,0) 0deg,
+    rgba(255,198,218,.22) 46deg,
+    rgba(255,240,246,0) 96deg,
+    rgba(255,176,204,.18) 190deg,
+    rgba(255,198,218,0) 258deg);
+  -webkit-mask:radial-gradient(circle,transparent 61%,#000 63%,#000 70%,transparent 72%);
+  mask:radial-gradient(circle,transparent 61%,#000 63%,#000 70%,transparent 72%);
+  opacity:.72;
+  animation:petalSpin 18s linear infinite;
+}
+.flower-stage::before{
+  content:"";position:absolute;z-index:1;pointer-events:none;
+  width:calc(var(--flower) * 1.34);aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle at 18% 32%,rgba(255,226,236,.85) 0 1.2px,transparent 2.4px),
+    radial-gradient(circle at 82% 26%,rgba(255,206,222,.75) 0 1px,transparent 2.2px),
+    radial-gradient(circle at 72% 78%,rgba(255,236,244,.7) 0 1.1px,transparent 2.2px),
+    radial-gradient(circle at 26% 74%,rgba(255,196,216,.65) 0 1px,transparent 2px);
+  opacity:.7;
+  animation:dustDrift 11s ease-in-out infinite;
+}
+@keyframes dustDrift{
+  0%,100%{transform:translate3d(0,0,0) rotate(0deg);opacity:.5}
+  50%{transform:translate3d(1.5%,-1.5%,0) rotate(8deg);opacity:.85}
+}
+
+.now-lyric{transition:opacity .3s,transform .3s,text-shadow .4s}
+body.is-playing .now-lyric:not(.is-empty){text-shadow:0 0 18px rgba(255,170,196,.28)}
+
+/* 小屏收紧，避免 320px 机型挤出屏幕 */
+@media (max-width:400px){
+  .transport .tp-row{grid-template-columns:52px 46px 66px 46px 52px;gap:8px}
+  .transport .tp-play{width:64px;height:64px}
+  .transport .tp-play svg{width:24px;height:24px}
+  .tp-chip{width:42px;height:42px}
+  .tp-chip svg{width:18px;height:18px}
+}
+
+/* 浅色主题：暖金进度 + 奶油玻璃圆片 */
+html[data-theme="light"] .tp-time{color:rgba(72,42,26,.72)!important;font-weight:600}
+html[data-theme="light"] .tp-range::-webkit-slider-runnable-track{
+  background:linear-gradient(90deg,#c9863f var(--p),rgba(96,58,36,.18) var(--p))!important;
+}
+html[data-theme="light"] .tp-range::-webkit-slider-thumb{
+  background:radial-gradient(circle at 35% 30%,#fff8ea,#e8ae63 62%,#c9873f)!important;
+  border-color:rgba(255,255,255,.8)!important;
+  box-shadow:0 0 0 4px rgba(201,134,63,.14),0 0 14px rgba(201,134,63,.42)!important;
+}
+html[data-theme="light"] .tp-chip{
+  color:rgba(70,38,26,.74);
+  background:linear-gradient(160deg,rgba(255,255,255,.88),rgba(250,238,226,.66));
+  border-color:rgba(135,88,56,.16);
+  box-shadow:0 8px 20px rgba(120,82,50,.10),inset 0 1px 0 rgba(255,255,255,.92);
+}
+html[data-theme="light"] .tp-chip.on{
+  color:#98571c;border-color:rgba(190,130,70,.34);
+  background:radial-gradient(circle at 50% 28%,rgba(255,214,160,.62),rgba(248,226,198,.52));
+  box-shadow:0 6px 18px rgba(190,130,70,.16),inset 0 1px 0 rgba(255,255,255,.9);
+}
+html[data-theme="light"] .tp-chip .repeat-one,
+html[data-theme="light"] .tp-chip .repeat-all{
+  background:linear-gradient(150deg,#f6c489,#d88f4a);color:#37200c;border-color:rgba(255,255,255,.7);
+}
+html[data-theme="light"] .tp-play-halo{border-color:rgba(224,150,172,.30)}
+html[data-theme="light"] .flower-stage::after{opacity:.5}
+html[data-theme="light"] .flower-stage::before{opacity:.42}
+html[data-theme="light"] .record::after{border-color:rgba(214,140,164,.28);box-shadow:0 0 22px rgba(214,140,164,.18)}
+
+/* 低性能档：去掉环形与浮尘，只保留慢转 */
+html[data-perf="low"] .flower-stage::after,
+html[data-perf="low"] .flower-stage::before,
+html[data-perf="low"] .record::after,
+html[data-perf="low"] .tp-play-halo{display:none!important}
+html[data-perf="low"] .record{animation:recordSpin 26s linear infinite!important;animation-play-state:paused!important}
+html[data-perf="low"] .record.playing{animation-play-state:running!important}
+
+/* “减少动效”是手机端默认项，但播放页的唱片是状态指示器：
+   仍然保留中等速度的自转和一档轨道环，只关掉浮尘与呼吸圈，
+   否则用户会觉得“根本没在转”。 */
+html[data-reduce-motion="on"] .flower-stage::before,
+html[data-reduce-motion="on"] .record::after{display:none!important}
+html[data-reduce-motion="on"] .player-page .record{
+  animation:recordSpin 22s linear infinite!important;
+  animation-play-state:paused!important;
+}
+html[data-reduce-motion="on"] .player-page .record.playing{
+  animation-play-state:running!important;
+}
+html[data-reduce-motion="on"] .player-page .flower-svg{
+  animation:petalSpin 52s linear infinite!important;
+}
+html[data-reduce-motion="on"] .star-petal{animation:none!important}
+html[data-reduce-motion="on"] .tp-play.is-playing .tp-play-halo{animation-duration:3.6s}
+
+/* 覆盖更早的 .player-page .tp-time 字号 */
+.transport .tp-time{font-size:9.5px!important;letter-spacing:.10em}
+
+/* 浅色播放键：保持参考稿的浅粉玻璃，而不是被旧的纯色规则压成深玫红 */
+html[data-theme="light"] .transport .tp-play{
+  color:#4a1b2a;
+  background:radial-gradient(circle at 36% 26%,#fff7f8,#ffc9d5 52%,#f0a7ba);
+  border-color:rgba(255,255,255,.86);
+  box-shadow:0 16px 34px rgba(214,124,148,.26),0 0 40px rgba(232,152,172,.20),inset 0 1px 2px rgba(255,255,255,.82);
+}
+html[data-theme="light"] .transport .tp-play svg{color:#4a1b2a}
+html[data-theme="light"] .transport .tp-play-halo{border-color:rgba(214,140,164,.34)}
+
+/* 播放选项：加入歌单挪进弹层后改 4 列，别让第 4 个孤零零掉到第二行 */
+.ps-actions{grid-template-columns:repeat(4,1fr);gap:8px}
+.ps-actions .ps-action{padding:12px 2px 10px;font-size:9.5px;letter-spacing:.02em}
+.ps-actions .ps-action svg{width:19px;height:19px}
+@media (max-width:340px){
+  .ps-actions .ps-action{font-size:9px}
+}
+
+/* ============================================================
+   播放器背景：把原先 7 层全屏 conic/radial + blur + screen/soft-light
+   合并为一张预合成图。原实现每帧都要在大尺寸上做混合与模糊，
+   DPR 1.75 的桌面窗口实测只有 65-68fps。
+   注意：不能用固定定位元素的 CSS background。高 DPI / 透明 Electron
+   窗口里 CSS background 会反复栅格化，实测只有约 90fps；改为真实
+   <img> 图片层后稳定 113-116fps。
+   ============================================================ */
+.player-bg-photo{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  z-index:0;
+  pointer-events:none;
+  user-select:none;
+  display:none;
+}
+html[data-stage-bg="baked"] .player-stage-bg{
+  display:none!important;
+}
+html[data-stage-bg="baked"] .player-bg-photo--dark{
+  display:block;
+}
+html[data-theme="light"][data-stage-bg="baked"] .player-bg-photo--dark{
+  display:none;
+}
+html[data-theme="light"][data-stage-bg="baked"] .player-bg-photo--light{
+  display:block;
+}

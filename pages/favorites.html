@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b0e">
+<meta name="author" content="cpx">
+<title>我的收藏 · AuraMemo</title>
+<meta name="description" content="收藏过的声景，都在这里。可以整张播放、筛选情绪，也可以加入自己的歌单。">
+<link rel="icon" type="image/svg+xml" href="../assets/media/aura-mark.svg">
+<script src="../assets/js/theme-init.js?v=20261205v2"></script>
+<link rel="stylesheet" href="../assets/css/glass.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/pages.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/liquid.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/collections.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/theme-light.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/light-refine.css?v=20261205v2">
+</head>
+<body class="profile-page collection-page" data-root="../">
+
+<main class="page">
+  <div class="shell">
+    <section class="collection-hero reveal" aria-label="我的收藏">
+      <span class="ch-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 20s-7.2-4.4-7.2-9.5A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.2 3.1C19.2 15.6 12 20 12 20z"/></svg>
+      </span>
+      <div class="ch-copy">
+        <div class="ch-kicker">AURAMEMO · SAVED SOUNDS</div>
+        <h1>我的收藏</h1>
+        <p>说过喜欢的声音，会被留在这里。可以按情绪筛，也可以把一整组收藏交给播放器。</p>
+        <div class="ch-meta"><span id="favMeta">0 首 · 本机保存</span><span>·</span><span>点击封面播放</span></div>
+      </div>
+      <div class="ch-actions">
+        <button class="btn btn--primary btn--sm" type="button" id="favPlayAll">全部播放</button>
+        <button class="btn btn--ghost btn--sm" type="button" id="favShuffle">随机一首</button>
+      </div>
+    </section>
+
+    <div class="collection-toolbar reveal">
+      <div class="ct-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="M15.6 15.6L21 21"/></svg>
+        <input id="favSearch" type="search" placeholder="搜索歌名、歌手或情绪" autocomplete="off">
+      </div>
+      <div class="ct-chips" id="favChips"></div>
+    </div>
+
+    <section class="collection-panel glass reveal">
+      <div class="cp-head">
+        <h2>收藏的声音</h2>
+        <em id="favCount">0 首</em>
+      </div>
+      <div class="media-grid" id="favGrid"></div>
+    </section>
+
+    <div class="faint" style="text-align:center;padding:28px 0 8px;font-size:9px;letter-spacing:.18em">
+      AURAMEMO · 作者 cpx · 1.1.19
+    </div>
+  </div>
+</main>
+
+<script src="../assets/js/aura-data.js?v=20261205v2"></script>
+<script src="../assets/js/aura-store.js?v=20261205v2"></script>
+<script src="../assets/js/aura-theme.js?v=20261205v2"></script>
+<script src="../assets/js/aura-recs.js?v=20261205v2"></script>
+<script src="../assets/js/aura-api.js?v=20261205v2"></script>
+<script src="../assets/js/aura-audio.js?v=20261205v2"></script>
+<script src="../assets/js/aura-ui.js?v=20261205v2"></script>
+<script src="../assets/js/aura-qq-login.js?v=20261205v2"></script>
+<script src="../assets/js/aura-router.js?v=20261205v2"></script>
+<script src="../assets/js/aura-player.js?v=20261205v2"></script>
+<script>
+(function () {
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const A = window.AURA;
+  const esc = A.util.esc;
+  let mood = 'all';
+  let query = '';
+
+  A.ui.boot({ active: 'profile' });
+
+  function allTracks() {
+    return A.store.favoriteTracks ? A.store.favoriteTracks() : [];
+  }
+
+  function filtered() {
+    const q = query.trim().toLowerCase();
+    return allTracks().filter(t => {
+      if (mood !== 'all' && t.emotion !== mood) return false;
+      if (!q) return true;
+      const m = A.moods[t.emotion] || A.moods.warm;
+      return (t.title + ' ' + t.artist + ' ' + (t.mood || '') + ' ' + m.name + ' ' + m.label).toLowerCase().includes(q);
+    });
+  }
+
+  function chips() {
+    const counts = { all: 0, warm: 0, cool: 0, passion: 0 };
+    allTracks().forEach(t => { counts.all++; if (counts[t.emotion] != null) counts[t.emotion]++; });
+    const defs = [
+      { key: 'all', label: '全部' }, { key: 'warm', label: '温暖' },
+      { key: 'cool', label: '清冷' }, { key: 'passion', label: '热烈' }
+    ];
+    $('#favChips').innerHTML = defs.map(d =>
+      '<button class="ct-chip ' + (mood === d.key ? 'on' : '') + '" type="button" data-mood="' + d.key + '">' +
+      d.label + ' ' + counts[d.key] + '</button>'
+    ).join('');
+    $$('#favChips [data-mood]').forEach(btn => btn.addEventListener('click', () => {
+      mood = btn.dataset.mood;
+      render();
+    }));
+  }
+
+  function card(t) {
+    const m = A.moods[t.emotion] || A.moods.warm;
+    return '<article class="media-card" data-track="' + esc(t.id) + '" tabindex="0">' +
+      '<div class="mc-cover"><img src="' + esc(A.art.cover(t)) + '" alt="' + esc(t.title) + '封面" loading="lazy" decoding="async">' +
+      '<span class="mc-shade"></span>' +
+      '<span class="mc-play">' + A.icon('play') + '</span></div>' +
+      '<div class="mc-actions">' +
+      '<button class="mc-act on" type="button" data-remove="' + esc(t.id) + '" aria-label="取消收藏">' + A.icon('heartFill') + '</button>' +
+      '<button class="mc-act" type="button" data-add="' + esc(t.id) + '" aria-label="加入歌单">' + A.icon('plus') + '</button>' +
+      '</div>' +
+      '<div class="mc-meta"><div class="mc-title">' + esc(t.title) + '</div>' +
+      '<div class="mc-sub">' + esc(t.artist) + ' · ' + esc(m.label) + '</div>' +
+      '<div class="mc-dur">' + A.util.fmt(t.duration) + '</div></div></article>';
+  }
+
+  function render() {
+    const list = filtered();
+    const total = allTracks().length;
+    $('#favMeta').textContent = total + ' 首 · 本机保存';
+    $('#favCount').textContent = list.length + ' 首';
+    chips();
+    if (!list.length) {
+      $('#favGrid').innerHTML =
+        '<div class="collection-empty" style="grid-column:1/-1">' +
+        '<b>' + (total ? '没有符合筛选的收藏' : '还没有收藏') + '</b>' +
+        '<p>' + (total ? '换一个情绪，或者清空搜索词。' : '在播放器或发现页点一下小心心，喜欢的歌会留在这里。') + '</p>' +
+        '<a class="btn btn--ghost btn--sm" href="discover.html" data-nav>去发现 →</a></div>';
+      return;
+    }
+    $('#favGrid').innerHTML = list.map(card).join('');
+    $$('#favGrid [data-track]').forEach(el => {
+      const id = el.dataset.track;
+      const t = list.find(x => x.id === id);
+      const go = (e) => {
+        if (e && e.target.closest('[data-remove],[data-add]')) return;
+        playQueue(list, id);
+      };
+      el.addEventListener('click', go);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      const rm = el.querySelector('[data-remove]');
+      if (rm) rm.addEventListener('click', (e) => {
+        e.stopPropagation();
+        A.store.toggleFav(id, t);
+        A.ui.toast('已取消收藏');
+        render();
+      });
+      const add = el.querySelector('[data-add]');
+      if (add) add.addEventListener('click', (e) => { e.stopPropagation(); A.ui.addToPlaylist(t); });
+    });
+  }
+
+  function playQueue(list, id) {
+    if (!list.length) { A.ui.toast('还没有可播放的收藏'); return; }
+    const start = id || list[0].id;
+    A.player.playQueue(list, start);
+    setTimeout(() => A.ui.go(A.ui.url('pages/player.html?id=' + encodeURIComponent(start) + '&autoplay=1')), 80);
+  }
+
+  $('#favSearch').addEventListener('input', (e) => { query = e.target.value; render(); });
+  $('#favPlayAll').addEventListener('click', () => {
+    const list = filtered();
+    playQueue(list, list[0] && list[0].id);
+  });
+  $('#favShuffle').addEventListener('click', () => {
+    const list = filtered();
+    if (!list.length) { A.ui.toast('还没有可播放的收藏'); return; }
+    playQueue(list, list[Math.floor(Math.random() * list.length)].id);
+  });
+
+  render();
+  document.addEventListener('aura:fav', render);
+  document.addEventListener('aura:session', render);
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

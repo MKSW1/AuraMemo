@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b0e">
+<title>声部社区 · 声迹 AuraMemo</title>
+<meta name="description" content="把耳机里的心事，交给同频的人。">
+<link rel="icon" type="image/svg+xml" href="../assets/media/aura-mark.svg">
+<script src="../assets/js/theme-init.js?v=20261205v2"></script>
+<link rel="stylesheet" href="../assets/css/glass.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/pages.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/liquid.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/theme-light.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/light-refine.css?v=20261205v2">
+</head>
+<body class="community-page" data-root="../">
+
+<main class="page">
+  <div class="shell">
+    <header class="page-head reveal">
+      <div>
+        <span class="eyebrow">THE SOUND ROOM · 声部社区</span>
+        <h1 class="title-xl">把耳机里的心事，交给同频的人。</h1>
+        <p class="sub">一张歌单、一段手账、一句没发出去的话。这里的人，都在用音乐说。</p>
+      </div>
+      <div class="actions">
+        <span class="chip" id="onlineChip"><span style="width:5px;height:5px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint)"></span> 128 个声部在线</span>
+      </div>
+    </header>
+
+    <div class="feed-tabs reveal" id="feedTabs">
+      <button class="chip active" type="button" data-feed="all">推荐</button>
+      <button class="chip" type="button" data-feed="campus">校园</button>
+      <button class="chip" type="button" data-feed="follow">关注</button>
+    </div>
+
+    <button class="composer-cta glass glass--soft reveal" type="button" id="composerCta">
+      <span class="avatar" id="composerAvatar"></span>
+      <span class="ph">今天听到了什么？写一句话，或分享一首歌…</span>
+      <span class="ic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </span>
+    </button>
+
+    <div class="feed" id="feed" aria-live="polite"></div>
+
+    <div class="faint" style="text-align:center;padding:28px 0 8px;font-size:10px;letter-spacing:.14em">来到这里，就已经是同频的人。</div>
+  </div>
+</main>
+
+<script src="../assets/js/aura-data.js?v=20261205v2"></script>
+<script src="../assets/js/aura-store.js?v=20261205v2"></script>
+<script src="../assets/js/aura-theme.js?v=20261205v2"></script>
+<script src="../assets/js/aura-recs.js?v=20261205v2"></script>
+<script src="../assets/js/aura-api.js?v=20261205v2"></script>
+  <script src="../assets/js/aura-audio.js?v=20261205v2"></script>
+<script src="../assets/js/aura-ui.js?v=20261205v2"></script>
+<script src="../assets/js/aura-qq-login.js?v=20261205v2"></script>
+  <script src="../assets/js/aura-router.js?v=20261205v2"></script>
+<script src="../assets/js/aura-player.js?v=20261205v2"></script>
+<script>
+(function(){
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const A = window.AURA;
+  const esc = A.util.esc;
+  let feedMode = 'all';
+
+  A.ui.boot({ active: 'community' });
+
+  /* ————— 顶部身份 ————— */
+  function paintIdentity() {
+    const s = A.store.session();
+    const av = $('#composerAvatar');
+    av.innerHTML = '<img src="' + A.art.avatar(s && s.logged ? (s.avatarSeed || s.name) : '声') + '" alt="">' + (s && s.logged ? '<span class="online-dot"></span>' : '');
+  }
+  paintIdentity();
+  document.addEventListener('aura:session', paintIdentity);
+
+  /* ————— Feed ————— */
+  function getFeed() {
+    let list = A.store.posts();
+    if (feedMode === 'campus') list = list.filter(p => (p.campus || '').includes('河南农业大学'));
+    if (feedMode === 'follow') list = list.filter(p => ['林间声部', 'Neo Tide', 'Vela'].includes(p.author));
+    return list.slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  }
+
+  function renderFeed() {
+    const list = getFeed();
+    if (!list.length) {
+      $('#feed').innerHTML = A.ui.empty('users', '这里暂时没有声音', '切换一个频道，或写下今天的第一条。');
+      return;
+    }
+    $('#feed').innerHTML = list.map((p, i) => {
+      const s = A.store.session();
+      const t = p.trackId ? A.data.byId(p.trackId) : null;
+      const comments = p.comments || [];
+      const shown = comments.slice(0, 2);
+      return '<article class="post-card glass reveal" data-post="' + p.id + '" style="--d:' + (Math.min(i, 5) * .05) + 's">' +
+        '<div class="post-head"><span class="avatar"><img src="' + A.art.avatar(p.avatarSeed || p.author) + '" alt="" loading="lazy"></span>' +
+        '<div class="post-meta"><div class="post-author">' + esc(p.author) + '</div>' +
+        '<div class="post-sub"><span class="campus">' + esc(p.campus || '声迹校园') + '</span><span>·</span><span>' + A.util.relTime(p.createdAt) + '</span></div></div>' +
+        '<button class="post-more" type="button" data-share title="分享这条声部">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8.1 11l7.8-3.8M8.1 13l7.8 3.8"/></svg></button></div>' +
+        '<div class="post-content">' + esc(p.content) + '</div>' +
+        (p.topic ? '<span class="post-topic">' + esc(p.topic) + '</span>' : '') +
+        (t ? '<div class="post-song" data-post-song="' + t.id + '"><img class="ps-cover" src="' + A.art.cover(t) + '" alt="" loading="lazy"><div class="ps-meta"><div class="ps-title">' + esc(t.title) + '</div><div class="ps-sub">' + esc(t.artist) + ' · ' + A.moods[t.emotion].label + '</div></div><span class="ps-play">' + A.icon('play') + '</span></div>' : '') +
+        '<div class="post-actions"><button type="button" data-like class="' + (p.liked ? 'liked' : '') + '">' +
+        '<svg viewBox="0 0 24 24" fill="' + (p.liked ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 20s-7.2-4.4-7.2-9.5A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.2 3.1C19.2 15.6 12 20 12 20z"/></svg>' +
+        (p.likes || 0) + '</button>' +
+        '<button type="button" data-comment><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 4.5h14v11H9l-4 4v-15z"/></svg>' + comments.length + '</button>' +
+        '<span class="spacer"></span><span class="faint" style="font-size:9px;letter-spacing:.1em">' + (p.author === (s && s.name) ? '我的声部' : '同频') + '</span></div>' +
+        '<div class="post-comments">' + shown.map(c => '<div class="comment"><b>' + esc(c.user) + '</b><span>' + esc(c.text) + '</span></div>').join('') +
+        (comments.length > 2 ? '<button type="button" class="faint" data-more-comments style="font-size:10px;letter-spacing:.08em;padding:5px 0">查看全部 ' + comments.length + ' 条评论 ↓</button>' : '') +
+        '<div class="comment-form"><input type="text" maxlength="80" placeholder="说一句同频的话…" aria-label="评论"><button type="button" data-send aria-label="发送评论">' + A.icon('send') + '</button></div></div>' +
+        '</article>';
+    }).join('');
+
+    $$('#feed [data-post]').forEach(card => {
+      const id = card.dataset.post;
+      const p = A.store.posts().find(x => x.id === id);
+      card.querySelector('[data-like]').addEventListener('click', () => { A.store.toggleLike(id); renderFeed(); });
+      card.querySelector('[data-comment]').addEventListener('click', () => {
+        const input = card.querySelector('.comment-form input');
+        if (input) { input.focus(); card.querySelector('.post-comments').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      });
+      const input = card.querySelector('.comment-form input');
+      const send = () => {
+        const text = (input.value || '').trim();
+        if (!text) { A.ui.toast('先写一句想说的话'); return; }
+        A.store.addComment(id, text);
+        renderFeed();
+        A.ui.toast('评论已送达 · 同频的人会看到');
+      };
+      card.querySelector('[data-send]').addEventListener('click', send);
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+      const more = card.querySelector('[data-more-comments]');
+      if (more) more.addEventListener('click', () => {
+        const comments = p.comments || [];
+        card.querySelector('.post-comments').innerHTML = comments.map(c => '<div class="comment"><b>' + esc(c.user) + '</b><span>' + esc(c.text) + '</span></div>').join('') +
+          '<div class="comment-form"><input type="text" maxlength="80" placeholder="说一句同频的话…"><button type="button" data-send2>' + A.icon('send') + '</button></div>';
+        const i2 = card.querySelector('.comment-form input');
+        card.querySelector('[data-send2]').addEventListener('click', () => {
+          const text = i2.value.trim(); if (!text) return;
+          A.store.addComment(id, text); renderFeed();
+        });
+      });
+      card.querySelector('[data-share]').addEventListener('click', async () => {
+        const url = location.origin + location.pathname + '#post-' + id;
+        try { await navigator.clipboard.writeText(url); A.ui.toast('这条声部的链接已复制'); }
+        catch (e) { A.ui.toast('分享：' + url); }
+      });
+      const song = card.querySelector('[data-post-song]');
+      if (song) song.addEventListener('click', () => {
+        A.player.playTrack(song.dataset.postSong, { queue: 'all' });
+        setTimeout(() => A.ui.go(A.ui.url('pages/player.html?id=' + encodeURIComponent(song.dataset.postSong) + '&autoplay=1')), 120);
+      });
+    });
+    A.ui.reveal();
+  }
+  renderFeed();
+
+  $$('#feedTabs [data-feed]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      feedMode = btn.dataset.feed;
+      $$('#feedTabs [data-feed]').forEach(b => b.classList.toggle('active', b === btn));
+      renderFeed();
+    });
+  });
+  document.addEventListener('aura:posts', () => renderFeed());
+
+  /* ————— 发帖 ————— */
+  const topics = ['#此刻', '#黄昏歌单', '#深夜歌单', '#校园原创', '#城市夜行', '#今天有点勇敢'];
+  $('#composerCta').addEventListener('click', openComposer);
+  function openComposer() {
+    const s = A.store.session();
+    const current = A.player.current() || A.tracks[0];
+    let topic = '#此刻';
+    let attach = true;
+    const ov = A.ui.openModal(
+      '<div class="post-composer">' +
+        '<div class="modal-head"><h3 class="serif">写一条声部</h3><button class="icon-btn" data-close aria-label="关闭">' + A.icon('x') + '</button></div>' +
+        '<div class="row"><img class="avatar" src="' + A.art.avatar(s && s.logged ? (s.avatarSeed || s.name) : '声') + '" alt=""><div class="faint" style="font-size:10px;letter-spacing:.1em">' + (s && s.logged ? esc(s.name) + ' · ' + esc(s.campus || '河南农业大学') : '匿名声部 · 游客模式') + '</div></div>' +
+        '<textarea class="textarea" id="postText" maxlength="500" placeholder="今天听到了什么？可以是一句歌词、一段心情，或一个不想忘记的瞬间…"></textarea>' +
+        '<div class="field"><span class="field-label">话题</span><div class="topic-select" id="postTopics">' + topics.map((t, i) => '<button class="chip ' + (i === 0 ? 'active' : '') + '" type="button" data-topic="' + t + '">' + t + '</button>').join('') + '</div></div>' +
+        '<div class="attach-song" id="attachSong"><img class="es-c" src="' + A.art.cover(current) + '" alt=""><div style="flex:1;min-width:0"><div style="font-size:11px">' + esc(current.title) + '</div><div class="faint" style="font-size:9px">' + esc(current.artist) + ' · 绑定当前播放</div></div><button type="button" id="attachToggle" style="font-size:10px;color:var(--ac);letter-spacing:.08em">移除</button></div>' +
+        '<div class="login-error" id="postError"></div>' +
+        '<div class="modal-actions"><button class="btn btn--ghost" type="button" data-close>取消</button><button class="btn btn--primary" type="button" id="postSubmit">发布声部</button></div>' +
+      '</div>'
+    );
+    const text = ov.querySelector('#postText');
+    setTimeout(() => text.focus(), 80);
+    ov.querySelectorAll('#postTopics [data-topic]').forEach(b => b.addEventListener('click', () => {
+      topic = b.dataset.topic;
+      ov.querySelectorAll('#postTopics [data-topic]').forEach(x => x.classList.toggle('active', x === b));
+    }));
+    ov.querySelector('#attachToggle').addEventListener('click', (e) => {
+      attach = !attach;
+      e.target.textContent = attach ? '移除' : '重新添加';
+      const row = ov.querySelector('#attachSong');
+      row.style.opacity = attach ? '1' : '.45';
+    });
+    ov.querySelector('#postSubmit').addEventListener('click', () => {
+      const content = text.value.trim();
+      const err = ov.querySelector('#postError');
+      if (content.length < 8) {
+        err.textContent = '至少写 8 个字，让这条声部有被听见的重量。';
+        err.classList.add('show'); text.focus(); return;
+      }
+      A.store.addPost({ content, topic, trackId: attach ? current.id : null, campus: (s && s.campus) || '河南农业大学' });
+      A.ui.closeModal();
+      renderFeed();
+      A.ui.toast('声部已发布 · 等一个同频的人');
+    });
+  }
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

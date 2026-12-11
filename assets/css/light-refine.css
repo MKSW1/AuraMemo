@@ -1,0 +1,470 @@
+/* ============================================================
+   AuraMemo · 浅色精修 / 全面屏留白 / 设置弹层
+   只加载到星核以外页面；星核 index.html 不引用本文件。
+   ============================================================ */
+
+/* ——— 浅色基础对比：从“蒙雾”回到暖纸 ——— */
+html[data-theme="light"]{
+  --faint:rgba(58,44,34,.46);
+  --dim:rgba(58,44,34,.68);
+  --ink:#2d221b;
+  --line:rgba(86,63,44,.16);
+  --stroke:rgba(86,63,44,.14);
+}
+html[data-theme="light"] body{color:#2d221b}
+html[data-theme="light"] .page{background:linear-gradient(180deg,rgba(250,244,235,.18),rgba(244,233,219,.10))}
+html[data-theme="light"] .page-head h1,
+html[data-theme="light"] .page-head .title-xl,
+html[data-theme="light"] .section-head h2,
+html[data-theme="light"] .title-lg,
+html[data-theme="light"] .title-xl{color:#2b2019!important;text-shadow:none!important}
+html[data-theme="light"] .page-head .sub,
+html[data-theme="light"] .sub,
+html[data-theme="light"] .muted{color:rgba(58,44,34,.68)}
+html[data-theme="light"] .faint{color:rgba(58,44,34,.46)}
+html[data-theme="light"] .eyebrow{color:rgba(113,73,47,.62)}
+
+/* 玻璃从“白雾”变“暖纸”，保证卡片边界与可读性 */
+html[data-theme="light"] .glass,
+html[data-theme="light"] .glass--soft,
+html[data-theme="light"] .glass--deep,
+html[data-theme="light"] .stat-card,
+html[data-theme="light"] .playlist-card,
+html[data-theme="light"] .collection-panel,
+html[data-theme="light"] .profile-hero{
+  border-color:rgba(112,78,54,.16)!important;
+  box-shadow:0 14px 34px rgba(92,64,43,.10),0 1px 0 rgba(255,255,255,.72) inset!important;
+}
+html[data-theme="light"] .glass{background:rgba(255,251,245,.66)!important}
+html[data-theme="light"] .glass--soft{background:rgba(255,252,247,.60)!important}
+html[data-theme="light"] .glass--deep{background:rgba(255,251,245,.78)!important}
+html[data-theme="light"] .stat-card{background:rgba(255,252,246,.74)!important}
+html[data-theme="light"] .stat-card b{color:#33251d!important}
+html[data-theme="light"] .stat-card span{color:rgba(58,44,34,.54)!important}
+html[data-theme="light"] .profile-hero{background:rgba(255,252,247,.78)!important}
+html[data-theme="light"] .profile-badge,
+html[data-theme="light"] .badge{background:rgba(213,142,163,.16)!important;border-color:rgba(190,110,136,.28)!important;color:#8f4f68!important}
+html[data-theme="light"] .profile-sign,
+html[data-theme="light"] .profile-meta,
+html[data-theme="light"] .profile-id p{color:rgba(58,44,34,.58)!important}
+html[data-theme="light"] .profile-name h1{color:#2b2019!important}
+
+html[data-theme="light"] .songbook-card,
+html[data-theme="light"] .pl-card,
+html[data-theme="light"] .playlist-card{background:rgba(255,252,247,.70)!important}
+html[data-theme="light"] .playlist-card .plc-name{color:#2d221b!important}
+html[data-theme="light"] .page-head .sub,
+html[data-theme="light"] .page-head p:not(.is-dark){color:rgba(46,34,25,.72)!important}
+html[data-theme="light"] .page-head .eyebrow{color:rgba(58,44,34,.58)!important}
+html[data-theme="light"] .playlist-card .plc-meta{color:rgba(58,44,34,.48)!important}
+html[data-theme="light"] .collection-hero h1,
+html[data-theme="light"] .playlist-detail .pd-meta h2{color:#2b2019!important}
+html[data-theme="light"] .collection-hero p,
+html[data-theme="light"] .collection-hero .ch-kicker{color:rgba(46,34,25,.82)!important}
+html[data-theme="light"] .playlist-detail .pd-meta p,
+html[data-theme="light"] .playlist-detail .pd-kicker{color:rgba(46,34,25,.72)!important}
+html[data-theme="light"] .collection-hero .ch-meta,
+html[data-theme="light"] .playlist-card .plc-desc,
+html[data-theme="light"] .playlist-card .plc-foot{color:rgba(58,44,34,.56)!important}
+html[data-theme="light"] .collection-toolbar .ct-chip{
+  background:rgba(255,252,246,.82)!important;border-color:rgba(112,78,54,.16)!important;
+  color:rgba(46,34,25,.78)!important;box-shadow:0 4px 12px rgba(120,92,66,.06)
+}
+html[data-theme="light"] .collection-toolbar .ct-chip.on{
+  color:#a86b3f!important;border-color:rgba(201,139,88,.38)!important;
+  background:rgba(246,231,213,.92)!important
+}
+html[data-theme="light"] .mood-opt{
+  background:rgba(255,252,246,.7)!important;border-color:rgba(112,78,54,.14)!important;
+  color:rgba(58,44,34,.7)!important
+}
+html[data-theme="light"] .mood-opt.active{
+  color:#a86b3f!important;border-color:rgba(201,139,88,.42)!important;
+  background:rgba(247,230,211,.9)!important
+}
+html[data-theme="light"] .mood-opt span{color:inherit!important}
+html[data-theme="light"] .collection-hero .ch-icon{background:rgba(255,252,246,.72)!important;border-color:rgba(112,78,54,.14)!important}
+html[data-theme="light"] .playlist-detail .pd-empty{color:rgba(58,44,34,.46)!important}
+
+/* 输入框与按钮边界 */
+html[data-theme="light"] .input,
+html[data-theme="light"] .textarea,
+html[data-theme="light"] .select,
+html[data-theme="light"] .field input,
+html[data-theme="light"] .field textarea{
+  background:rgba(255,253,249,.86)!important;border-color:rgba(96,66,46,.18)!important;color:#2d221b!important;
+}
+html[data-theme="light"] .input::placeholder,
+html[data-theme="light"] .textarea::placeholder{color:rgba(58,44,34,.36)!important}
+html[data-theme="light"] .editor-fields input.editor-title::placeholder{color:rgba(75,52,36,.40)!important}
+html[data-theme="light"] .editor-fields textarea::placeholder{color:rgba(75,52,36,.46)!important}
+html[data-theme="light"] .btn{background:rgba(255,252,246,.70);border-color:rgba(96,66,46,.18);color:#3a2c22}
+html[data-theme="light"] .btn--primary{background:linear-gradient(135deg,#dfb36c,#c58d45);border-color:rgba(255,255,255,.62);color:#231810}
+html[data-theme="light"] .icon-btn{background:rgba(255,252,246,.76);border-color:rgba(96,66,46,.16);color:rgba(58,44,34,.66)}
+html[data-theme="light"] .tag{background:rgba(255,252,246,.72)!important;border-color:rgba(96,66,46,.16)!important;color:rgba(58,44,34,.62)!important}
+
+/* ——— 设置弹层：去掉贴边硬白块 ——— */
+@media(max-width:760px){
+  /* Android 已改为 edge-to-edge：顶部不再铺 10px 纯色遮罩，让视频/页面氛围层
+     一直透到状态栏，顶栏悬浮在真实背景上。 */
+  html.aura-page::before,html.aura-routed::before{
+    display:none!important;
+  }
+  html.player-root::before,html.login-root::before{display:none!important}
+  .topbar .shell{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-content:stretch}
+  .topbar .brand{min-width:0}
+  .topbar-right{flex:none}
+  @media(max-width:380px){
+    .topbar .shell{padding:0 8px;gap:10px}
+    .topbar-right{gap:8px}
+    .topbar .icon-btn{width:38px;height:38px}
+    .brand{gap:8px}
+    .brand-mark{width:34px;height:34px}
+    .brand-name{font-size:16.5px;letter-spacing:.08em}
+  }
+  @media(max-width:340px){.brand-name{font-size:15px;letter-spacing:.06em}}
+  .topbar{
+    top:calc(var(--safe-top) + 10px)!important;
+    left:10px!important;right:10px!important;width:auto!important;
+    transform:none!important;
+    border-radius:999px!important;
+    padding-top:0!important;
+    padding-bottom:0!important;
+    box-shadow:0 20px 46px rgba(61,45,30,.17),inset 0 1px 0 rgba(255,255,255,.46)!important;
+  }
+  .page{padding-top:calc(var(--top-h) + var(--safe-top) + 22px)!important}
+  .page--player{padding-bottom:90px!important}
+  .shell{width:calc(100% - 26px)!important}
+}
+
+.modal-card{
+  padding:20px 18px 18px!important;
+  border-radius:24px!important;
+  max-height:88dvh!important;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.modal-head h3{font-size:19px!important;letter-spacing:.05em}
+.modal-head .icon-btn{width:34px!important;height:34px!important;flex:none}
+.modal-head{margin-bottom:14px!important}
+.modal-actions{margin-top:14px}
+
+html[data-theme="light"] .settings-row{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:13px 13px!important;margin:0 0 9px!important;
+  border:1px solid rgba(112,78,54,.13)!important;border-radius:15px!important;
+  background:rgba(255,253,248,.80)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:0 6px 16px rgba(92,64,43,.045)!important;
+}
+html[data-theme="light"] .settings-row[style*="display:block"]{display:block!important}
+.settings-row .sr-info{min-width:0;flex:1}
+.settings-row .sr-name{font-size:12.5px!important;line-height:1.5}
+.settings-row .sr-sub{font-size:9.5px!important;line-height:1.65;margin-top:3px;color:rgba(247,245,243,.54)}
+html[data-theme="light"] .settings-row .sr-name{color:#33251d!important}
+html[data-theme="light"] .settings-row .sr-sub{color:rgba(58,44,34,.62)!important}
+html[data-theme="light"] .theme-choice{background:rgba(255,255,255,.55)!important;border-color:rgba(112,78,54,.12)!important}
+html[data-theme="light"] .theme-choice button{color:rgba(58,44,34,.56)!important}
+html[data-theme="light"] .theme-choice button.on{color:#8f4f68!important;background:rgba(232,184,198,.26)!important;border-color:rgba(190,110,136,.24)!important}
+html[data-theme="light"] .switch{background:rgba(112,78,54,.12)!important;border-color:rgba(112,78,54,.14)!important}
+html[data-theme="light"] .switch.on{background:rgba(224,140,164,.42)!important;border-color:rgba(190,110,136,.34)!important}
+html[data-theme="light"] .select{background:rgba(255,253,249,.88)!important;border-color:rgba(112,78,54,.16)!important;color:#33251d!important}
+html[data-theme="light"] .settings-row .input{background:rgba(255,253,249,.92)!important;border-color:rgba(112,78,54,.16)!important}
+
+/* ——— 歌单添加弹层在浅色下更清楚 ——— */
+html[data-theme="light"] .pl-current{background:rgba(255,253,248,.72)!important;border-color:rgba(112,78,54,.14)!important}
+html[data-theme="light"] .pl-current b{color:#33251d!important}
+html[data-theme="light"] .pl-current em,
+html[data-theme="light"] .pl-picker-sub,
+html[data-theme="light"] .pl-pick-meta em,
+html[data-theme="light"] .pl-picker-count{color:rgba(58,44,34,.46)!important}
+html[data-theme="light"] .pl-pick-row:hover{background:rgba(232,184,198,.12)!important;border-color:rgba(190,110,136,.18)!important}
+html[data-theme="light"] .pl-pick-row .pl-pick-plus{border-color:rgba(190,110,136,.24)!important;color:#a85a74!important}
+html[data-theme="light"] .pl-pick-row.is-added .pl-pick-plus{background:rgba(190,110,136,.10)!important}
+
+/* ——— 发现页底部固定条与卡片层级 ——— */
+html[data-theme="light"] .discover-hero{box-shadow:0 18px 44px rgba(92,64,43,.12)!important}
+html[data-theme="light"] .dh-meta,
+html[data-theme="light"] .dh-content p{color:rgba(58,44,34,.60)!important}
+html[data-theme="light"] .rec-card,
+html[data-theme="light"] .recommend-card,
+html[data-theme="light"] .cloud-card{background:rgba(255,252,247,.70)!important;border-color:rgba(112,78,54,.14)!important}
+html[data-theme="light"] .rec-card .rc-title,
+html[data-theme="light"] .recommend-card .rc-title{color:#2d221b!important}
+
+/* ——— 手账 / 社区 / 收藏的浅色可读性 ——— */
+html[data-theme="light"] .diary-paper,
+html[data-theme="light"] .diary-card,
+html[data-theme="light"] .post-card,
+html[data-theme="light"] .community-card,
+html[data-theme="light"] .collection-track-card{background:rgba(255,252,247,.72)!important;border-color:rgba(112,78,54,.14)!important}
+html[data-theme="light"] .post-card .pc-text,
+html[data-theme="light"] .diary-card .dc-text{color:rgba(58,44,34,.72)!important}
+html[data-theme="light"] .post-card .pc-meta,
+html[data-theme="light"] .diary-card .dc-meta{color:rgba(58,44,34,.44)!important}
+
+/* ——— 浅色小标签/图标不要淡到看不见 ——— */
+html[data-theme="light"] .icon-btn svg{opacity:.96}
+html[data-theme="light"] .section-head .more{color:rgba(58,44,34,.50)!important}
+html[data-theme="light"] .mini-player{background:rgba(255,250,244,.86)!important;border-color:rgba(112,78,54,.14)!important;box-shadow:0 14px 34px rgba(92,64,43,.14)!important}
+html[data-theme="light"] .mini-title{color:#33251d!important}
+html[data-theme="light"] .mini-sub{color:rgba(58,44,34,.46)!important}
+html[data-theme="light"] .tabbar{background:rgba(255,250,244,.88)!important;border-color:rgba(112,78,54,.12)!important}
+html[data-theme="light"] .tabbar a{color:rgba(58,44,34,.48)!important}
+html[data-theme="light"] .tabbar a.on{color:#8f4f68!important}
+
+/* ============================================================
+   1.1.7 · 浅色个人页精修
+   目标：去掉“整页奶油色糊成一片”，用暖纸底 + 清晰玻璃边界 +
+   玫瑰金细节建立层级；只作用于浅色个人页，不影响其他页面与深色。
+   ============================================================ */
+html[data-theme="light"] body.profile-page{
+  background:
+    radial-gradient(88% 46% at 12% -8%,rgba(255,250,241,.96) 0%,rgba(255,250,241,.34) 44%,transparent 68%),
+    radial-gradient(54% 38% at 100% 18%,rgba(238,190,201,.42) 0%,rgba(238,190,201,.10) 46%,transparent 72%),
+    linear-gradient(166deg,#fbf5eb 0%,#f7eadb 40%,#f3e4d3 72%,#efdfce 100%);
+}
+html[data-theme="light"] body.profile-page .page{
+  background:linear-gradient(180deg,rgba(255,252,246,.10),rgba(244,231,214,.06))!important;
+}
+html[data-theme="light"] body.profile-page .topbar{
+  background:linear-gradient(180deg,#fffdf8 0%,#fbf4e9 100%)!important;
+  border:1px solid rgba(163,121,80,.16)!important;
+  box-shadow:0 20px 46px rgba(61,45,30,.17),inset 0 1px 0 rgba(255,255,255,.46)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+/* 滚动内容从顶栏下方穿过时，让它在上沿自然淡出，而不是在状态栏贴一条
+   实色横带。手账/我的两页采用和发现页一样的处理：顶部保持页面自己的环境
+   底色，胶囊悬浮其上；滚动容器自身做一段透明到不透明的渐变遮罩。
+   1.1.11：移除原先的奶油色实条（手账页会因此出现明显亮色贴片）。 */
+@media (max-width:900px){
+  html[data-theme="light"] body.diary-page main.page,
+  html[data-theme="light"] body.profile-page main.page{
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,transparent calc(var(--safe-top) + 10px),rgba(0,0,0,.28) calc(var(--safe-top) + 26px),#000 calc(var(--safe-top) + 46px));
+    mask-image:linear-gradient(180deg,transparent 0,transparent calc(var(--safe-top) + 10px),rgba(0,0,0,.28) calc(var(--safe-top) + 26px),#000 calc(var(--safe-top) + 46px));
+  }
+}
+html[data-theme="light"] body.profile-page .brand-mark{
+  background:radial-gradient(circle at 34% 28%,#fffaf2,#e5c39b 58%,#c18f5e 100%)!important;
+  border-color:rgba(255,255,255,.74)!important;
+  color:#5a3b23!important;
+  box-shadow:0 7px 18px rgba(150,101,58,.20),inset 0 1px 0 rgba(255,255,255,.86)!important;
+}
+html[data-theme="light"] body.profile-page .brand-name{color:#3a281d!important}
+html[data-theme="light"] body.profile-page .brand-sub{color:rgba(82,58,40,.50)!important}
+html[data-theme="light"] body.profile-page .topbar .icon-btn,
+html[data-theme="light"] body.profile-page .user-chip{
+  background:rgba(255,253,249,.62)!important;
+  border-color:rgba(112,78,54,.14)!important;
+  color:rgba(58,44,34,.72)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.82);
+}
+
+html[data-theme="light"] body.profile-page .profile-hero{
+  background:
+    radial-gradient(120% 120% at 0 0,rgba(255,246,232,.96),transparent 58%),
+    linear-gradient(150deg,rgba(255,253,248,.90),rgba(250,239,225,.70))!important;
+  border-color:rgba(135,88,56,.16)!important;
+  box-shadow:0 22px 52px rgba(102,70,43,.13),inset 0 1px 0 rgba(255,255,255,.92)!important;
+}
+html[data-theme="light"] body.profile-page .profile-hero .avatar--xl{
+  box-shadow:0 0 0 4px rgba(255,255,255,.75),0 14px 30px rgba(106,67,39,.18),0 0 0 5px rgba(201,139,88,.16);
+}
+html[data-theme="light"] body.profile-page .profile-stats .stat-card{
+  background:
+    radial-gradient(120% 100% at 0 0,rgba(255,250,241,.94),transparent 60%),
+    linear-gradient(145deg,rgba(255,254,250,.88),rgba(248,236,222,.72))!important;
+  border:1px solid rgba(135,88,56,.14)!important;
+  box-shadow:0 12px 30px rgba(105,73,46,.09),inset 0 1px 0 rgba(255,255,255,.92)!important;
+}
+html[data-theme="light"] body.profile-page .stat-card b{color:#38251a!important;letter-spacing:.02em}
+html[data-theme="light"] body.profile-page .stat-card span{color:rgba(66,46,32,.56)!important}
+html[data-theme="light"] body.profile-page .stat-card i{color:rgba(166,104,66,.44)!important}
+
+html[data-theme="light"] body.profile-page .panel{
+  background:
+    radial-gradient(100% 80% at 0 0,rgba(255,253,248,.92),transparent 62%),
+    linear-gradient(150deg,rgba(255,252,246,.82),rgba(251,242,231,.62))!important;
+  border:1px solid rgba(132,86,55,.13)!important;
+  border-radius:25px!important;
+  box-shadow:0 18px 44px rgba(103,71,44,.10),inset 0 1px 0 rgba(255,255,255,.92)!important;
+}
+html[data-theme="light"] body.profile-page .panel-head{
+  padding-bottom:13px;border-bottom:1px solid rgba(132,86,55,.09);margin-bottom:13px;
+}
+html[data-theme="light"] body.profile-page .panel-head h3{
+  color:#3a271d!important;font-size:17px!important;letter-spacing:.13em!important;
+}
+html[data-theme="light"] body.profile-page .panel-head h3::before{
+  content:"";display:inline-block;width:19px;height:1px;margin-right:10px;vertical-align:middle;
+  background:linear-gradient(90deg,rgba(177,113,68,.10),rgba(177,113,68,.58));
+}
+html[data-theme="light"] body.profile-page .panel-head .faint,
+html[data-theme="light"] body.profile-page .panel-head a{
+  color:rgba(91,63,42,.58)!important;letter-spacing:.10em!important;
+  border:1px solid rgba(132,86,55,.13);border-radius:999px;padding:4px 9px;
+  background:rgba(255,252,246,.54);
+}
+html[data-theme="light"] body.profile-page #profilePlaylists .track-row,
+html[data-theme="light"] body.profile-page #recentList .track-row{
+  background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,248,240,.50));
+  border:1px solid rgba(136,90,59,.10);
+  border-radius:16px;
+  margin:0 0 8px;
+  padding:10px 12px;
+  box-shadow:0 6px 16px rgba(105,73,46,.045),inset 0 1px 0 rgba(255,255,255,.72);
+  transition:transform .22s,border-color .22s,box-shadow .22s,background .22s;
+}
+html[data-theme="light"] body.profile-page #profilePlaylists .track-row:last-child,
+html[data-theme="light"] body.profile-page #recentList .track-row:last-child{margin-bottom:0}
+html[data-theme="light"] body.profile-page #profilePlaylists .track-row:hover,
+html[data-theme="light"] body.profile-page #recentList .track-row:hover{
+  transform:translateY(-1px);
+  border-color:rgba(168,104,66,.26);
+  background:linear-gradient(135deg,rgba(255,255,255,.86),rgba(255,247,238,.68));
+  box-shadow:0 10px 22px rgba(105,73,46,.08),inset 0 1px 0 rgba(255,255,255,.86);
+}
+html[data-theme="light"] body.profile-page #profilePlaylists .tr-cover,
+html[data-theme="light"] body.profile-page #recentList .tr-cover{
+  width:50px;height:50px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.78);
+  box-shadow:0 8px 18px rgba(102,70,43,.15);
+}
+html[data-theme="light"] body.profile-page #profilePlaylists .tr-title,
+html[data-theme="light"] body.profile-page #recentList .tr-title{
+  font-size:13px;font-weight:500;letter-spacing:.035em;color:#342219!important;
+}
+html[data-theme="light"] body.profile-page #profilePlaylists .tr-sub,
+html[data-theme="light"] body.profile-page #recentList .tr-sub{
+  font-size:9.5px;letter-spacing:.07em;color:rgba(76,52,36,.54)!important;margin-top:4px;
+}
+html[data-theme="light"] body.profile-page #profilePlaylists .tr-row,
+html[data-theme="light"] body.profile-page #recentList .tr-row{min-width:0}
+html[data-theme="light"] body.profile-page #profilePlaylists .tr-dur,
+html[data-theme="light"] body.profile-page #recentList .tr-dur{color:rgba(91,63,42,.48)!important}
+
+/* 空状态与迷你条：避免浅色下浮成一块死白 */
+html[data-theme="light"] body.profile-page .empty,
+html[data-theme="light"] body.profile-page .panel .faint{color:rgba(76,52,36,.50)}
+html[data-theme="light"] body.profile-page .mini{
+  background:linear-gradient(145deg,rgba(255,253,249,.90),rgba(247,235,221,.72))!important;
+  border-color:rgba(132,86,55,.16)!important;
+  box-shadow:0 18px 36px rgba(92,64,43,.16),inset 0 1px 0 rgba(255,255,255,.88)!important;
+}
+html[data-theme="light"] body.profile-page .mini-title{color:#3a271d!important}
+html[data-theme="light"] body.profile-page .mini-sub{color:rgba(76,52,36,.54)!important}
+html[data-theme="light"] body.profile-page .mini-progress{background:rgba(112,78,54,.12)!important}
+
+@media (max-width: 760px){
+  html[data-theme="light"] body.profile-page .panel{padding:17px 15px!important}
+  html[data-theme="light"] body.profile-page .panel-head h3{font-size:16px!important}
+  html[data-theme="light"] body.profile-page #profilePlaylists .track-row,
+  html[data-theme="light"] body.profile-page #recentList .track-row{padding:9px 10px;border-radius:15px}
+  html[data-theme="light"] body.profile-page #profilePlaylists .tr-cover,
+  html[data-theme="light"] body.profile-page #recentList .tr-cover{width:46px;height:46px;border-radius:12px}
+}
+
+/* 1.1.7 · 浅色个人页视觉收口：标题更清楚、列表更松弛、底色更接近暖纸。 */
+html[data-theme="light"] body.profile-page{
+  background:
+    radial-gradient(88% 46% at 12% -8%,rgba(255,251,244,.98) 0%,rgba(255,251,244,.30) 44%,transparent 68%),
+    radial-gradient(48% 34% at 100% 16%,rgba(236,198,207,.34) 0%,rgba(236,198,207,.08) 48%,transparent 74%),
+    linear-gradient(166deg,#fcf7ef 0%,#f8f1e5 42%,#f5eadb 74%,#f3e5d6 100%);
+}
+html[data-theme="light"] body.profile-page .panel{
+  background:
+    radial-gradient(100% 80% at 0 0,rgba(255,254,250,.94),transparent 62%),
+    linear-gradient(150deg,rgba(255,253,249,.86),rgba(252,244,234,.64))!important;
+  box-shadow:0 16px 38px rgba(103,71,44,.085),inset 0 1px 0 rgba(255,255,255,.94)!important;
+}
+html[data-theme="light"] body.profile-page .panel-head h3{
+  font-size:21px!important;letter-spacing:.10em!important;font-weight:500!important;
+}
+html[data-theme="light"] body.profile-page .panel-head h3::before{width:23px;margin-right:11px}
+html[data-theme="light"] body.profile-page #profilePlaylists .track-row,
+html[data-theme="light"] body.profile-page #recentList .track-row{padding:11px 13px;border-radius:17px}
+html[data-theme="light"] body.profile-page #profilePlaylists .tr-cover,
+html[data-theme="light"] body.profile-page #recentList .tr-cover{width:52px;height:52px;border-radius:15px}
+html[data-theme="light"] body.profile-page #profilePlaylists .tr-title,
+html[data-theme="light"] body.profile-page #recentList .tr-title{font-size:14px;letter-spacing:.02em}
+html[data-theme="light"] body.profile-page #profilePlaylists .tr-sub,
+html[data-theme="light"] body.profile-page #recentList .tr-sub{font-size:10px;color:rgba(70,48,34,.58)!important}
+@media (min-width: 900px){
+  html[data-theme="light"] body.profile-page .profile-hero{padding:26px 30px!important}
+}
+@media (max-width: 760px){
+  html[data-theme="light"] body.profile-page .panel{padding:18px 16px!important}
+  html[data-theme="light"] body.profile-page .panel-head h3{font-size:19px!important}
+  html[data-theme="light"] body.profile-page .panel-head h3::before{width:18px;margin-right:9px}
+  html[data-theme="light"] body.profile-page #profilePlaylists .track-row,
+  html[data-theme="light"] body.profile-page #recentList .track-row{padding:10px 11px;border-radius:16px}
+  html[data-theme="light"] body.profile-page #profilePlaylists .tr-cover,
+  html[data-theme="light"] body.profile-page #recentList .tr-cover{width:48px;height:48px;border-radius:13px}
+  html[data-theme="light"] body.profile-page #profilePlaylists .tr-title,
+  html[data-theme="light"] body.profile-page #recentList .tr-title{font-size:14.5px}
+  body.profile-page .page > .shell{padding-bottom:calc(24px + var(--safe-bottom))}
+}
+
+/* ——————————————————————————————————————————————
+   1.1.14
+   —————————————————————————————————————————————— */
+
+/* 1) 浅色卡片的“白边”
+   .glass::before 原本是深色模式的高光描边（52% 纯白 1px 渐变），
+   在奶油底上会被放大成一道明显白边，登录卡片尤其显眼。
+   浅色下不再画白色描边，只保留 1px 暖棕细线。 */
+html[data-theme="light"] .glass::before,
+html[data-theme="light"] .glass--deep::before,
+html[data-theme="light"] .glass--soft::before{
+  display:none;
+}
+html[data-theme="light"] .glass,
+html[data-theme="light"] .glass--deep,
+html[data-theme="light"] .glass--soft{
+  box-shadow:0 14px 34px rgba(92,64,43,.10),0 1px 0 rgba(255,255,255,.42) inset!important;
+}
+
+/* 2) 登录页输入框
+   原来填色接近纯白（255,253,249,.86），压在奶油卡片上就是两块白板，
+   圆角外还会露出方形白肩，看起来像“白边没裁掉”。
+   改成与卡片同族的暖白，并让包裹层跟随输入框圆角。 */
+html[data-theme="light"] .login-form .input-wrap{
+  border-radius:14px;
+  background:transparent!important;
+  box-shadow:none!important;
+  overflow:hidden;
+}
+html[data-theme="light"] .login-form .input,
+html[data-theme="light"] .login-form .textarea{
+  background:rgba(255,251,243,.62)!important;
+  border-color:rgba(112,78,54,.18)!important;
+  box-shadow:none!important;
+}
+html[data-theme="light"] .login-form .input:focus,
+html[data-theme="light"] .login-form .textarea:focus{
+  background:rgba(255,253,248,.94)!important;
+  border-color:rgba(197,141,69,.52)!important;
+  box-shadow:0 0 0 3px rgba(197,141,69,.10)!important;
+}
+html[data-theme="light"] .login-card{
+  background:rgba(255,251,244,.80)!important;
+}
+
+/* 3) 免登录云端货架是深色玻璃，浅色主题下曲名不能跟着变成深墨色 */
+html[data-theme="light"] #cloudPreviewSection .shelf{
+  background:linear-gradient(180deg,rgba(58,44,32,.44),rgba(28,20,14,.82))!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+html[data-theme="light"] #cloudPreviewSection .shelf .track-card .t-title{
+  color:#fff6ea!important;
+  text-shadow:0 1px 8px rgba(0,0,0,.46)!important;
+}
+html[data-theme="light"] #cloudPreviewSection .shelf .track-card .t-sub{
+  color:rgba(255,246,234,.66)!important;
+  text-shadow:none!important;
+}
+html[data-theme="light"] #cloudPreviewSection .shelf .track-card.is-current .t-title{
+  color:#f6c98a!important;
+}
+

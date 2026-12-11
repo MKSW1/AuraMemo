@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#08090b"/>
+  <circle cx="32" cy="29" r="25" fill="none" stroke="#ece2cd" stroke-opacity=".20"/>
+  <circle cx="32" cy="29" r="19" fill="none" stroke="#ece2cd" stroke-opacity=".10"/>
+  <text x="32" y="41" text-anchor="middle" fill="#f4ebd8"
+        font-family="Georgia, 'Times New Roman', 'Songti SC', serif"
+        font-size="34" font-weight="700" letter-spacing="1">A</text>
+  <text x="32" y="57" text-anchor="middle" fill="#d8c8a9" fill-opacity=".62"
+        font-family="Arial, sans-serif" font-size="5" letter-spacing="1.6">AURA</text>
+</svg>

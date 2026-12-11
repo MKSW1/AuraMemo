@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 不叠加自定义启动图；仅保留系统启动窗口的深色底，避免出现额外的图标或插画。 -->
+    <style name="AppTheme" parent="AppTheme.Base">
+        <item name="android:windowSplashScreenBackground">@color/app_bg</item>
+    </style>
+</resources>

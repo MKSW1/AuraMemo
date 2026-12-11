@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b0e">
+<meta name="author" content="cpx">
+<title>我的声迹 · AuraMemo</title>
+<meta name="description" content="收藏、手账、听歌时长与情绪分布，都在这里。">
+<link rel="icon" type="image/svg+xml" href="../assets/media/aura-mark.svg">
+<script src="../assets/js/theme-init.js?v=20261205v2"></script>
+<link rel="stylesheet" href="../assets/css/glass.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/pages.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/liquid.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/theme-light.css?v=20261205v2">
+<link rel="stylesheet" href="../assets/css/light-refine.css?v=20261205v2">
+</head>
+<body class="profile-page" data-root="../">
+
+<main class="page">
+  <div class="shell">
+    <section class="profile-hero glass glass--deep reveal" aria-label="个人资料">
+      <button class="hero-avatar-btn" id="avatarBtn" type="button" title="更换头像" aria-label="更换头像">
+        <span class="avatar avatar--xl" id="heroAvatar"></span>
+        <span class="avatar-edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8.5h3l1.4-2h7.2L17 8.5h3v11H4z"/><circle cx="12" cy="13.4" r="3.2"/></svg></span>
+      </button>
+      <input type="file" id="avatarFile" accept="image/*" hidden>
+      <div class="profile-id">
+        <div class="profile-name"><h1 id="heroName">声迹旅人</h1><span class="profile-badge" id="heroBadge">未登录</span></div>
+        <p class="profile-sign" id="heroSign">登录后，收藏、手账与情绪曲线会跟着你走。</p>
+        <div class="profile-meta" id="heroMeta"></div>
+      </div>
+      <div class="ph-actions" id="heroActions"></div>
+    </section>
+
+    <div class="profile-stats reveal" id="profileStats"></div>
+
+    <div class="profile-grid">
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <section class="panel glass reveal">
+          <div class="panel-head"><h3 class="serif" style="font-size:18px;letter-spacing:.08em">我的歌单</h3><a class="faint" style="font-size:10px;letter-spacing:.12em" href="playlists.html" data-nav>管理 →</a></div>
+          <div id="profilePlaylists"></div>
+        </section>
+
+        <section class="panel glass reveal">
+          <div class="panel-head"><h3 class="serif" style="font-size:18px;letter-spacing:.08em">最近听过</h3><span class="faint" style="font-size:9px;letter-spacing:.12em">按播放开始时间</span></div>
+          <div id="recentList"></div>
+        </section>
+
+        <section class="panel glass reveal">
+          <div class="panel-head"><h3 class="serif" style="font-size:18px;letter-spacing:.08em">最近的手账</h3><a class="faint" style="font-size:10px;letter-spacing:.12em" href="diary.html" data-nav>全部 →</a></div>
+          <div id="recentDiary"></div>
+        </section>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:18px">
+        <section class="panel glass reveal">
+          <div class="panel-head"><h3 class="serif" style="font-size:18px;letter-spacing:.08em">我的收藏</h3><a class="faint" style="font-size:10px;letter-spacing:.12em" href="favorites.html" data-nav>全部 →</a></div>
+          <div id="favList"></div>
+        </section>
+
+        <section class="panel glass reveal">
+          <div class="panel-head"><h3 class="serif" style="font-size:18px;letter-spacing:.08em">情绪分布</h3><span class="faint" style="font-size:9px;letter-spacing:.12em">最近的手账</span></div>
+          <div class="mood-donut"><div id="moodDonut"></div><div class="mood-legend" id="moodLegend"></div></div>
+        </section>
+
+        <section class="panel glass reveal">
+          <div class="panel-head"><h3 class="serif" style="font-size:18px;letter-spacing:.08em">我的设置</h3></div>
+          <div class="menu-list" id="menuList"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="faint" style="text-align:center;padding:36px 0 8px;font-size:10px;letter-spacing:.14em">AURAMEMO · 作者 cpx · 1.1.19</div>
+  </div>
+</main>
+
+<script src="../assets/js/aura-data.js?v=20261205v2"></script>
+<script src="../assets/js/aura-store.js?v=20261205v2"></script>
+<script src="../assets/js/aura-theme.js?v=20261205v2"></script>
+<script src="../assets/js/aura-recs.js?v=20261205v2"></script>
+<script src="../assets/js/aura-api.js?v=20261205v2"></script>
+  <script src="../assets/js/aura-audio.js?v=20261205v2"></script>
+<script src="../assets/js/aura-ui.js?v=20261205v2"></script>
+<script src="../assets/js/aura-qq-login.js?v=20261205v2"></script>
+  <script src="../assets/js/aura-router.js?v=20261205v2"></script>
+<script src="../assets/js/aura-player.js?v=20261205v2"></script>
+<script>
+(function(){
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const A = window.AURA;
+  const esc = A.util.esc;
+
+  A.ui.boot({ active: 'profile' });
+
+  const providerText = (s) => {
+    if (!s || !s.logged) return '未登录';
+    if (s.provider === 'email') return s.role === 'admin' ? '管理员 · 邮箱已验证' : '邮箱 · 已验证';
+    if (s.provider === 'qq') return 'QQ 音乐 · 已连接';
+    if (s.provider === 'guest') return '游客模式';
+    if (s.provider === 'campus') return '校园声部 · 已连接';
+    return '手机号 · 已连接';
+  };
+
+  function renderHero() {
+    const s = A.store.session();
+    const logged = !!(s && s.logged);
+    const name = logged ? s.name : '声迹旅人';
+    const sign = logged ? (s.sign || '在音乐里，把今天慢慢收好。') : '登录后，收藏、手账与情绪曲线会跟着你走。';
+    const customAvatar = (s && s.avatar) || (A.store.avatar ? A.store.avatar() : '');
+    $('#heroAvatar').innerHTML = '<img src="' + (customAvatar || A.art.avatar(logged ? (s.avatarSeed || s.name) : '声')) + '" alt="' + esc(name) + '">' + (logged ? '<span class="online-dot"></span>' : '');
+    $('#heroName').textContent = name;
+    $('#heroBadge').textContent = providerText(s);
+    $('#heroBadge').style.color = logged ? 'var(--ac)' : 'var(--dim)';
+    $('#heroBadge').style.borderColor = logged ? 'rgba(var(--ac-rgb),.3)' : 'var(--line)';
+    $('#heroSign').textContent = sign;
+    const since = logged && s.since ? new Date(s.since) : null;
+    const idText = logged
+      ? (s.provider === 'email' ? String(s.email || s.account || 'AURA').split('@')[0].slice(-6) : String(s.account || 'AURA').slice(-6))
+      : 'AURA-NEW';
+    $('#heroMeta').innerHTML =
+      '<span>' + esc((s && s.campus) || '河南农业大学') + '</span><span>·</span><span>' + (logged && since ? '加入 ' + Math.max(1, Math.ceil((Date.now() - since.getTime()) / 86400000)) + ' 天' : '欢迎来到这里') + '</span><span>·</span><span>' + (logged ? 'ID ' + esc(idText.toUpperCase()) : 'ID AURA-NEW') + '</span>';
+    $('#heroActions').innerHTML = logged
+      ? '<button class="btn btn--ghost btn--sm" type="button" data-action="avatar">换头像</button>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-action="edit">编辑资料</button>' +
+        (A.store.isAdmin() ? '<button class="btn btn--primary btn--sm" type="button" data-action="admin">管理中枢</button>' : '') +
+        '<button class="btn btn--ghost btn--sm" type="button" data-action="share">分享主页</button>'
+      : '<button class="btn btn--ghost btn--sm" type="button" data-action="avatar">换头像</button>' +
+        '<a class="btn btn--primary btn--sm" href="' + A.ui.loginUrl() + '" data-nav>登录 / 注册</a>' +
+        '<a class="btn btn--ghost btn--sm" href="discover.html" data-nav>先逛逛</a>';
+    $$('#heroActions [data-action]').forEach(btn => btn.addEventListener('click', () => {
+      if (btn.dataset.action === 'avatar' || btn.dataset.action === 'edit') {
+        if (btn.dataset.action === 'avatar') pickAvatar();
+        else openEdit();
+      }
+      if (btn.dataset.action === 'share') shareProfile();
+      if (btn.dataset.action === 'admin') A.ui.go(A.ui.url('pages/admin.html'));
+    }));
+  }
+
+  function statValue(num, unit) {
+    const str = String(num == null ? '' : num);
+    return '<b class="stat-value" data-len="' + str.length + '"><em>' + str + '</em>' +
+      (unit ? '<i>' + unit + '</i>' : '') + '</b>';
+  }
+
+  /* 累计听歌既要能显示 1000 小时以上，又不能把卡片撑破：
+     超过 1000 小时就只保留整数小时，数字与单位分开排版，字号按位数收缩。 */
+  function listenStat(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    if (sec < 60) return { num: '0', unit: '分钟' };
+    if (sec < 3600) return { num: String(Math.floor(sec / 60)), unit: '分钟' };
+    const hours = sec / 3600;
+    if (hours < 10) return { num: (Math.round(hours * 10) / 10).toFixed(1), unit: '小时' };
+    if (hours < 1000) return { num: String(Math.round(hours)), unit: '小时' };
+    return { num: String(Math.round(hours)).replace(/\B(?=(\d{3})+(?!\d))/g, ','), unit: '小时' };
+  }
+
+  function bindStatCards() {
+    $$('#profileStats [data-stat]').forEach(card => {
+      if (card.dataset.bound) return;
+      card.dataset.bound = '1';
+      const go = () => {
+        const kind = card.dataset.stat;
+        if (kind === 'diary' || kind === 'days') { A.ui.go(A.ui.url('pages/diary.html')); return; }
+        if (kind === 'listen') { A.ui.go(A.ui.url('pages/player.html')); return; }
+        if (kind === 'fav') { A.ui.go(A.ui.url('pages/favorites.html')); return; }
+        const list = $('#favList');
+        if (list) {
+          list.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          list.classList.remove('stat-focus'); void list.offsetWidth; list.classList.add('stat-focus');
+        }
+      };
+      card.addEventListener('click', go);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+      });
+    });
+  }
+
+  function renderStats() {
+    const box = $('#profileStats');
+    if (!box) return;
+    const entries = A.store.diary();
+    const fav = A.store.favoriteTracks ? A.store.favoriteTracks().length : A.store.favorites().length;
+    const listen = listenStat(A.store.listenTotal());
+    const days = Object.keys(A.store.listenDays()).length || new Set(entries.map(e => A.util.dateKey(e.createdAt))).size;
+    const data = {
+      fav: statValue(fav, ''),
+      diary: statValue(entries.length, ''),
+      listen: statValue(listen.num, listen.unit),
+      days: statValue(days, '')
+    };
+    /* 只在第一次建节点；之后只改数字。以前每次 aura:listen 都重写 innerHTML，
+       卡片被整块替换，浅色下看起来就是“统计卡随机闪一下”。 */
+    if (box.children.length !== 4) {
+      box.innerHTML =
+        '<div class="stat-card" data-stat="fav" role="button" tabindex="0">' + data.fav + '<span>收藏的声景</span><i>' + A.icon('heart') + '</i></div>' +
+        '<div class="stat-card" data-stat="diary" role="button" tabindex="0">' + data.diary + '<span>篇手账</span><i>' + A.icon('book') + '</i></div>' +
+        '<div class="stat-card" data-stat="listen" role="button" tabindex="0">' + data.listen + '<span>累计听歌</span><i>' + A.icon('music') + '</i></div>' +
+        '<div class="stat-card" data-stat="days" role="button" tabindex="0">' + data.days + '<span>陪伴的日子</span><i>' + A.icon('sparkle') + '</i></div>';
+      bindStatCards();
+      return;
+    }
+    Object.keys(data).forEach(kind => {
+      const card = box.querySelector('[data-stat="' + kind + '"]');
+      if (!card) return;
+      const next = document.createElement('div');
+      next.innerHTML = data[kind];
+      const node = next.firstElementChild;
+      const cur = card.querySelector('b.stat-value');
+      if (!node || !cur) return;
+      if (cur.isEqualNode(node)) return;
+      cur.replaceWith(node);
+    });
+  }
+
+  function renderDiary() {
+    const entries = A.store.diary().slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 4);
+    if (!entries.length) { $('#recentDiary').innerHTML = A.ui.empty('book', '还没有手账', '把今天的一小段，留给未来的自己。'); return; }
+    $('#recentDiary').innerHTML = entries.map(e => {
+      const m = A.diaryMood(e.mood);
+      return '<div class="track-row" data-diary="' + e.id + '">' +
+        '<span style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(var(--ac-rgb),.08);border:1px solid rgba(var(--ac-rgb),.16);color:var(--ac);flex:none">' + A.icon(m.icon) + '</span>' +
+        '<div class="tr-meta"><div class="tr-title">' + esc(e.title) + '</div><div class="tr-sub">' + esc(m.label) + ' · ' + A.util.relTime(e.createdAt) + '</div></div>' +
+        '<span class="faint" style="font-size:10px">查看 →</span></div>';
+    }).join('');
+    $$('#recentDiary [data-diary]').forEach(row => row.addEventListener('click', () => A.ui.go(A.ui.url('pages/diary.html'))));
+  }
+
+  function renderFav() {
+    const list = A.store.favoriteTracks().slice(0, 6);
+    if (!list.length) { $('#favList').innerHTML = A.ui.empty('heart', '还没有收藏', '听到喜欢的歌，点一下小心心。'); return; }
+    $('#favList').innerHTML = list.map(t =>
+      '<div class="track-row" data-fav="' + t.id + '"><img class="tr-cover" src="' + A.art.cover(t) + '" alt="" loading="lazy"><div class="tr-meta"><div class="tr-title">' + esc(t.title) + '</div><div class="tr-sub">' + esc(t.artist) + ' · ' + (A.moods[t.emotion] ? A.moods[t.emotion].label : t.mood || '声景') + '</div></div><span class="tr-dur">' + A.util.fmt(t.duration) + '</span></div>'
+    ).join('');
+    $$('#favList [data-fav]').forEach(row => row.addEventListener('click', () => {
+      A.player.playTrack(row.dataset.fav, { queue: 'all' });
+      setTimeout(() => A.ui.go(A.ui.url('pages/player.html?id=' + encodeURIComponent(row.dataset.fav) + '&autoplay=1')), 120);
+    }));
+  }
+
+  function renderPlaylists() {
+    const root = $('#profilePlaylists');
+    if (!root) return;
+    const list = A.store.playlists ? A.store.playlists() : [];
+    if (!list.length) {
+      root.innerHTML = A.ui.empty('list', '还没有自建歌单', '把喜欢的歌收进一个名字里，随时回来听。');
+      return;
+    }
+    root.innerHTML = list.slice(0, 5).map(pl => {
+      const first = (pl.tracks && pl.tracks[0]) || A.data.byId((pl.ids || [])[0]) || A.tracks[0];
+      const count = (pl.tracks && pl.tracks.length) || (pl.ids && pl.ids.length) || 0;
+      return '<div class="track-row" data-pl="' + pl.id + '">' +
+        '<img class="tr-cover" src="' + A.art.cover(first) + '" alt="" loading="lazy">' +
+        '<div class="tr-meta"><div class="tr-title">' + esc(pl.name) + '</div><div class="tr-sub">' + count + ' 首 · ' + esc(pl.desc || '自建歌单') + '</div></div>' +
+        '<span class="tr-dur">' + A.icon('chevron') + '</span></div>';
+    }).join('');
+    $$('#profilePlaylists [data-pl]').forEach(row => row.addEventListener('click', () => A.ui.go(A.ui.url('pages/playlists.html'))));
+  }
+
+  function renderRecent() {
+    const root = $('#recentList');
+    if (!root) return;
+    const list = A.store.recentTracks ? A.store.recentTracks().slice(0, 6) : [];
+    if (!list.length) {
+      root.innerHTML = A.ui.empty('music', '还没有听歌记录', '随便点开一首，声迹会记住你此刻的心情。');
+      return;
+    }
+    root.innerHTML = list.map(x => {
+      const t = x.track;
+      return '<div class="track-row" data-recent="' + t.id + '"><img class="tr-cover" src="' + A.art.cover(t) + '" alt="" loading="lazy">' +
+        '<div class="tr-meta"><div class="tr-title">' + esc(t.title) + '</div><div class="tr-sub">' + esc(t.artist) + ' · ' + A.util.relTime(x.at) + '</div></div>' +
+        '<span class="tr-dur">' + A.icon('play') + '</span></div>';
+    }).join('');
+    $$('#recentList [data-recent]').forEach(row => row.addEventListener('click', () => {
+      A.player.playTrack(row.dataset.recent, { queue: 'all' });
+      setTimeout(() => A.ui.go(A.ui.url('pages/player.html?id=' + encodeURIComponent(row.dataset.recent) + '&autoplay=1')), 120);
+    }));
+  }
+
+  /* 自定义头像：裁成正方形、缩到 384px、压成 JPEG。
+     既写入独立备份键，也同步到邮箱账号，换设备登录还能找回。 */
+  function pickAvatar() {
+    const input = $('#avatarFile');
+    if (input) input.click();
+  }
+  function saveAvatarFile(file) {
+    if (!file || !/^image\//.test(file.type)) { A.ui.toast('请选择一张图片'); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const side = Math.min(img.width, img.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = 384; canvas.height = 384;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 384, 384);
+        let data = '';
+        try { data = canvas.toDataURL('image/jpeg', .8); } catch (e) { data = ''; }
+        if (!data) { A.ui.toast('头像处理失败，请换一张图片'); return; }
+        /* 控制单条记录体积，避免把主状态推到 localStorage 配额边缘。 */
+        if (data.length > 180000) {
+          try { data = canvas.toDataURL('image/jpeg', .62); } catch (e) { }
+        }
+        A.store.setAvatar(data);
+        renderHero();
+        A.ui.toast('头像已保存');
+        const s = A.store.session();
+        if (s && s.provider === 'email' && s.logged && A.auth && A.auth.updateProfile) {
+          /* 本地已经落盘；服务端同步失败不影响本机长期保存。 */
+          A.auth.updateProfile({ avatar: data }).catch(() => { });
+        }
+      };
+      img.onerror = () => A.ui.toast('这张图片无法读取');
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderDonut() {
+    const entries = A.store.diary();
+    const counts = {};
+    A.diaryMoods.forEach(m => counts[m.key] = 0);
+    entries.forEach(e => counts[e.mood] = (counts[e.mood] || 0) + 1);
+    const data = A.diaryMoods.map(m => ({ label: m.label, value: counts[m.key] || 0, color: m.emotion === 'warm' ? '#f5b352' : (m.emotion === 'cool' ? '#7cd6ff' : '#ff5d73') }));
+    const total = entries.length;
+    A.ui.donut($('#moodDonut'), data.filter(d => d.value > 0).length ? data.filter(d => d.value > 0) : [{ value: 1, color: 'rgba(255,255,255,.14)' }], total || '0', '篇手账');
+    $('#moodLegend').innerHTML = data.filter(d => d.value > 0).map(d =>
+      '<div class="lg"><i style="background:' + d.color + '"></i><span>' + esc(d.label) + '</span><b>' + d.value + '</b></div>'
+    ).join('') || '<div class="lg"><i style="background:rgba(255,255,255,.2)"></i><span>还没有记录</span><b>0</b></div>';
+  }
+
+  function menuItems() {
+    const s = A.store.session();
+    const logged = !!(s && s.logged);
+    const isAdmin = A.store.isAdmin();
+    return [
+      { id: 'account', icon: s && s.provider === 'email' ? 'mail' : 'music', name: s && s.provider === 'email' ? '账号与邮箱' : '账号与 QQ 音乐', sub: logged ? providerText(s) + (s.provider === 'email' ? ' · SQLite 本地账号' : (A.qq.ready() ? ' · 云端 API 已配置' : ' · 未配置云端 API')) : '绑定账号后同步收藏', value: logged ? (isAdmin ? '管理员' : '已连接') : '' },
+      ...(isAdmin ? [{ id: 'admin', icon: 'shield', name: '管理中枢', sub: 'SMTP 配置 · 歌曲导入 · 用户概览', value: 'ADMIN' }] : []),
+      { id: 'edit', icon: 'edit', name: '编辑我的资料', sub: '昵称、签名与头像种子', value: '' },
+      { id: 'favorites', icon: 'heart', name: '我的收藏', sub: '独立收藏页 · 筛选、整张播放、加入歌单', value: (A.store.favoriteTracks ? A.store.favoriteTracks().length : 0) + ' 首' },
+      { id: 'playlists', icon: 'list', name: '我的歌单', sub: '创建歌单 · 整理自己的听歌顺序', value: (A.store.playlists ? A.store.playlists().length : 0) + ' 个' },
+      { id: 'import', icon: 'plus', name: '导入我的歌单', sub: 'QQ / 网易云链接，歌单 JSON 或文本清单', value: '需要登录' },
+      { id: 'theme', icon: A.theme && A.theme.isLight() ? 'sun' : 'moon', name: '外观模式', sub: '深色星核 / 浅色晨雾 · 只影响这台设备', value: A.theme && A.theme.isLight() ? '浅色' : '深色' },
+      { id: 'settings', icon: 'settings', name: '播放与动效设置', sub: '减少动效 · 音色 · API 地址', value: '' },
+      { id: 'export', icon: 'image', name: '导出我的数据', sub: 'JSON 文件 · 手账图片以占位显示', value: '' },
+      ...(logged ? [{ id: 'logout', icon: 'logout', name: '退出登录', sub: '本地数据会保留', value: '' }] : []),
+      { id: 'reset', icon: 'trash', name: '清空本地数据', sub: '收藏、手账与设置都会消失', value: '', danger: true }
+    ];
+  }
+  function renderMenu() {
+    $('#menuList').innerHTML = menuItems().map(m =>
+      '<div class="menu-item ' + (m.danger ? 'danger' : '') + '" data-menu="' + m.id + '">' +
+      '<span class="mi-icon">' + A.icon(m.icon) + '</span><div class="mi-meta"><div class="mi-name">' + m.name + '</div><div class="mi-sub">' + m.sub + '</div></div>' +
+      (m.value ? '<span class="mi-value">' + m.value + '</span>' : '') + '<span class="mi-arrow">' + A.icon('chevron') + '</span></div>'
+    ).join('');
+    $$('#menuList [data-menu]').forEach(row => row.addEventListener('click', () => handleMenu(row.dataset.menu)));
+  }
+
+  function handleMenu(id) {
+    if (id === 'account') { if (!A.store.isLogged()) location.href = A.ui.loginUrl(); else openSettings('account'); }
+    if (id === 'admin') A.ui.go(A.ui.url('pages/admin.html'));
+    if (id === 'edit') openEdit();
+    if (id === 'favorites') A.ui.go(A.ui.url('pages/favorites.html'));
+    if (id === 'playlists') A.ui.go(A.ui.url('pages/playlists.html'));
+    if (id === 'import') {
+      if (!A.store.isLogged() || !A.access.isMember()) { A.access.blockCloud(); return; }
+      A.ui.importPlaylist({ onImported: () => A.ui.toast('歌单已保存到本机，可在发现页或曲库抽屉打开') });
+    }
+    if (id === 'settings') openSettings();
+    if (id === 'theme') { if (A.theme) A.theme.toggle(); renderMenu(); }
+    if (id === 'export') exportData();
+    if (id === 'logout') logout();
+    if (id === 'reset') resetAll();
+  }
+
+  function openEdit() {
+    const s = A.store.session();
+    if (!s || !s.logged) { A.ui.toast('请先登录，再编辑你的声迹名片'); setTimeout(() => location.href = A.ui.loginUrl(), 500); return; }
+    const ov = A.ui.openModal(
+      '<div class="modal-head"><h3 class="serif">编辑声迹名片</h3><button class="icon-btn" data-close aria-label="关闭">' + A.icon('x') + '</button></div>' +
+      '<div class="field" style="margin-bottom:12px"><label>昵称</label><input class="input" id="editName" maxlength="12" value="' + esc(s.name) + '"></div>' +
+      '<div class="field" style="margin-bottom:12px"><label>一句话签名</label><textarea class="textarea" id="editSign" maxlength="60" style="min-height:84px">' + esc(s.sign || '') + '</textarea></div>' +
+      '<div class="field" style="margin-bottom:12px"><label>头像种子（一个字或字母）</label><input class="input" id="editSeed" maxlength="2" value="' + esc(s.avatarSeed || s.name.slice(0, 1)) + '"></div>' +
+      '<div class="modal-actions"><button class="btn btn--ghost" data-close>取消</button><button class="btn btn--primary" id="editSave">保存</button></div>'
+    );
+    ov.querySelector('#editSave').addEventListener('click', async () => {
+      const name = ov.querySelector('#editName').value.trim();
+      if (!name) { A.ui.toast('昵称不能为空'); return; }
+      const sign = ov.querySelector('#editSign').value.trim();
+      const seed = ov.querySelector('#editSeed').value.trim() || name.slice(0, 1);
+      A.store.updateSession({ name, sign, avatarSeed: seed });
+      if (s.provider === 'email' && A.api.HTTP) {
+        try { await A.auth.updateProfile({ name, sign, avatarSeed: seed }); }
+        catch (e) { A.ui.toast('资料已保存在本机；服务端同步失败：' + (e.message || '未知错误')); }
+      }
+      A.ui.closeModal();
+      renderAll();
+      A.ui.toast('名片已更新');
+    });
+  }
+
+  function openSettings(tab) {
+    const s = A.store.session();
+    const settings = A.store.settings();
+    const lowTier = !!(A.device && A.device.tier === 'low');
+    const motion = !A.store.motionOK();
+    const theme = (A.theme && A.theme.isLight()) ? 'light' : 'dark';
+    const q = settings.quality || 'auto';
+    const ov = A.ui.openModal(
+      '<div class="modal-head"><h3 class="serif">播放与连接</h3><button class="icon-btn" data-close aria-label="关闭">' + A.icon('x') + '</button></div>' +
+      '<div class="settings-grid">' +
+        '<div class="settings-row"><div class="sr-info"><div class="sr-name">外观模式</div><div class="sr-sub">浅色是暖象牙纸与晨雾玻璃；深色保留星核夜景。</div></div>' +
+          '<div class="theme-choice" role="group" aria-label="外观模式"><button type="button" data-theme-choice="dark" class="' + (theme === 'dark' ? 'on' : '') + '">' + A.icon('moon') + '深色</button><button type="button" data-theme-choice="light" class="' + (theme === 'light' ? 'on' : '') + '">' + A.icon('sun') + '浅色</button></div></div>' +
+        '<div class="settings-row"><div class="sr-info"><div class="sr-name">减少动效</div><div class="sr-sub" id="setMotionHint">' +
+          (lowTier ? '当前设备性能有限，建议开启；默认不强制，可随时关闭并保留完整动效。' : (motion ? '已默认开启：移动端收敛环境漂浮、转场与粒子动效。' : '已关闭：保留完整动效，性能仍会按设备自动优化。')) + 
+        '</div></div><button class="switch ' + (motion ? 'on' : '') + '" id="setMotion" type="button" aria-label="减少动效" aria-pressed="' + (motion ? 'true' : 'false') + '"></button></div>' +
+        '<div class="settings-row"><div class="sr-info"><div class="sr-name">播放音质</div><div class="sr-sub">仅影响未来接入的 QQ 音乐流媒体。</div></div><select class="select" id="setQuality" style="width:130px"><option value="auto"' + (q === 'auto' ? ' selected' : '') + '>自适应</option><option value="high"' + (q === 'high' ? ' selected' : '') + '>高音质</option><option value="low"' + (q === 'low' ? ' selected' : '') + '>省流量</option></select></div>' +
+        '<div class="settings-row" style="display:block"><div class="sr-info" style="margin-bottom:10px"><div class="sr-name">QQ 音乐 API 地址</div><div class="sr-sub">课程演示默认使用原创声景。填写自建 API 后可搜索、播放云端曲库；接口需允许跨域。</div></div>' +
+        '<div class="input-wrap"><span class="lead">' + A.icon('music') + '</span><input class="input" id="setApi" placeholder="http://127.0.0.1:3300" value="' + esc(A.store.apiBase() || '') + '"></div>' +
+        '<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn--sm btn--ghost" id="apiSaveBtn">保存地址</button><span class="faint" id="apiHint" style="font-size:10px">' + (A.qq.ready() ? '已配置 · 可在发现页尝试云端搜索' : '未配置 · 使用原创声景') + '</span></div></div>' +
+      '</div>' +
+      '<div class="modal-actions"><button class="btn btn--ghost" data-close>关闭</button><button class="btn btn--primary" id="settingsSave">保存设置</button></div>'
+    );
+    const sw = ov.querySelector('#setMotion');
+    const swHint = ov.querySelector('#setMotionHint');
+    ov.querySelectorAll('[data-theme-choice]').forEach(btn => btn.addEventListener('click', () => {
+      const next = btn.dataset.themeChoice;
+      if (A.theme) A.theme.apply(next, { persist: true });
+      ov.querySelectorAll('[data-theme-choice]').forEach(b => b.classList.toggle('on', b === btn));
+      renderMenu();
+    }));
+    sw.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const next = !sw.classList.contains('on');
+      sw.classList.toggle('on', next);
+      sw.setAttribute('aria-pressed', next ? 'true' : 'false');
+      if (A.theme) A.theme.setMotion(next); else A.store.setMotionReduced(next);
+      if (swHint) swHint.textContent = next
+        ? '已开启：环境漂浮、转场和粒子动效会减少。'
+        : '已关闭：保留完整动效，性能仍会按设备自动优化。';
+    });
+    ov.querySelector('#apiSaveBtn').addEventListener('click', () => {
+      const base = ov.querySelector('#setApi').value.trim().replace(/\/+$/, '');
+      A.store.setApiBase(base);
+      ov.querySelector('#apiHint').textContent = base ? '地址已保存 · 可测试云端搜索' : '未配置 · 使用原创声景';
+      A.ui.toast(base ? 'QQ 音乐 API 地址已保存' : '已清除 API 地址');
+    });
+    ov.querySelector('#settingsSave').addEventListener('click', () => {
+      if (A.theme) A.theme.setMotion(sw.classList.contains('on'));
+      else A.store.setMotionReduced(sw.classList.contains('on'));
+      A.store.setSetting('quality', ov.querySelector('#setQuality').value);
+      A.ui.closeModal();
+      A.ui.toast('设置已保存');
+      renderMenu();
+    });
+  }
+
+  function exportData() {
+    const data = A.store.exportData();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'auramemo-data.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    A.ui.toast('数据已导出 · auramemo-data.json');
+  }
+
+  async function logout() {
+    const ok = await A.ui.confirm({ title: '退出登录？', message: '收藏与手账仍会保留在这台设备上，下次登录可以继续。', okText: '退出' });
+    if (!ok) return;
+    A.store.logout();
+    renderAll();
+    A.ui.toast('已退出 · 声迹仍然留在这里');
+  }
+
+  async function resetAll() {
+    const ok = await A.ui.confirm({ title: '清空本地数据？', message: '收藏、手账、听歌时长与登录状态都会被删除，且无法恢复。', okText: '全部清空', danger: true });
+    if (!ok) return;
+    const s = A.store.session();
+    if (s && (s.provider === 'email' || s.serverUserId) && A.auth) {
+      try { await A.auth.logout(); } catch (e) { }
+    }
+    A.store.resetAll();
+    renderAll();
+    A.ui.toast('已清空 · 一切从今天重新开始');
+  }
+
+  function shareProfile() {
+    const url = location.origin + location.pathname;
+    navigator.clipboard.writeText(url).then(() => A.ui.toast('主页链接已复制')).catch(() => A.ui.toast('主页：' + url));
+  }
+
+  function renderAll() {
+    renderHero();
+    renderStats();
+    renderPlaylists();
+    renderRecent();
+    renderDiary();
+    renderFav();
+    renderDonut();
+    renderMenu();
+    A.ui.reveal();
+  }
+  if ($('#avatarBtn')) $('#avatarBtn').addEventListener('click', pickAvatar);
+  if ($('#avatarFile')) $('#avatarFile').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) saveAvatarFile(f);
+    e.target.value = '';
+  });
+  let recentRenderTimer = null;
+  let statsRenderTimer = null;
+  document.addEventListener('aura:track', () => {
+    clearTimeout(recentRenderTimer);
+    recentRenderTimer = setTimeout(renderRecent, 180);
+  });
+  document.addEventListener('aura:listen', () => {
+    clearTimeout(statsRenderTimer);
+    statsRenderTimer = setTimeout(renderStats, 240);
+  });
+  renderAll();
+
+  document.addEventListener('aura:session', renderAll);
+  document.addEventListener('aura:fav', renderAll);
+  document.addEventListener('aura:diary', renderAll);
+  document.addEventListener('aura:posts', renderMenu);
+
+  (async () => {
+    const s = A.store.session();
+    if (s && s.logged && s.provider !== 'email' && !s.serverUserId) return;
+    const u = await A.auth.hydrate();
+    if (u) renderAll();
+  })();
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
