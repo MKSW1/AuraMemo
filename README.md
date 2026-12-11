@@ -28,14 +28,25 @@
 
 | 平台 | 文件 | 版本 | 大小 | 说明 |
 | --- | --- | --- | --- | --- |
-| Android | `AuraMemo-1.1.23.apk` | 1.1.23 / versionCode 44 | 10.4 MB | minSdk 24 / targetSdk 34，支持覆盖升级 |
-| Windows | `AuraMemo-Setup-1.1.20.exe` | 1.1.20 | 116.3 MB | 每机器安装到 `C:\Program Files\AuraMemo`，需 UAC |
-| Windows | `AuraMemo-1.1.20-x64.exe` | 1.1.20 | 105.7 MB | 免安装便携版 |
+| Android | **[AuraMemo-1.1.23.apk](https://github.com/MKSW1/AuraMemo/releases/download/v1.1.23/AuraMemo-1.1.23.apk)** | 1.1.23 / versionCode 44 | 10.4 MB | minSdk 24 / targetSdk 34，支持覆盖升级 |
+| Windows | **[AuraMemo-Setup-1.1.20.exe](https://github.com/MKSW1/AuraMemo/releases/download/v1.1.23/AuraMemo-Setup-1.1.20.exe)** | 1.1.20 | 116.3 MB | 每机器安装到 `C:\Program Files\AuraMemo`，需 UAC |
+| Windows | **[AuraMemo-1.1.20-x64.exe](https://github.com/MKSW1/AuraMemo/releases/download/v1.1.23/AuraMemo-1.1.20-x64.exe)** | 1.1.20 | 105.7 MB | 免安装便携版 |
 
-全部产物见 **[Releases](https://github.com/MKSW1/AuraMemo/releases/latest)**。
+全部产物与校验信息见 **[Releases · v1.1.23](https://github.com/MKSW1/AuraMemo/releases/tag/v1.1.23)**。
 
 > 桌面端安装包版本号仍是 1.1.20，但它运行时加载线上站点，1.1.21–1.1.23 的播放与歌单修复刷新页面即可生效，无需重装。
 > 安装包没有代码签名证书，首次运行会触发 SmartScreen 提示。
+
+<details>
+<summary>SHA-256 校验</summary>
+
+```text
+5F7E0C7F57B9563DAB8575A9D397A49EF7778D7BB22E3FF05A79003A3F6EC602  AuraMemo-1.1.23.apk
+E511CD3A0955A5377D736CD9AA06A4F91AA323EE3C0980643F3753F862A9A025  AuraMemo-Setup-1.1.20.exe
+76B6059F6B1CA07F61A64593EFC4853DA45C6D339FAC2704C5BD58E32AFA195E  AuraMemo-1.1.20-x64.exe
+```
+
+</details>
 
 ## 功能
 
